@@ -58,8 +58,8 @@
 :root[data-design=new][data-pic=aurora][data-scene]::after{background:#ffffff4d}
 :root[data-design=new][data-pic=aurora][data-scene][data-tone=dark]::after{background:#05091d6b}
 :root[data-design=new]{
-  .sc-tile i[data-scene-art=aurora]{background:linear-gradient(transparent 58%,#071226 58%,#030716),repeating-linear-gradient(90deg,#3cffaa00 0 6px,#3cffaa55 6px 9px,#4fd8ff33 9px 14px,#b46eff44 14px 18px,#3cffaa00 18px 24px),linear-gradient(#02040f,#0d2442 58%);position:relative;overflow:hidden}
-  .sc-tile i[data-scene-art=aurora]::after{content:"";position:absolute;inset:auto 0 42% 0;height:30%;background:linear-gradient(160deg,transparent 30%,#2a3a55 31%) left/34% 100% repeat-x,linear-gradient(200deg,transparent 30%,#2a3a55 31%) 17% 0/34% 100% repeat-x}
+  .sc-tile i[data-scene-art=aurora]{background:linear-gradient(transparent 60%,#071226 60%,#030716),radial-gradient(ellipse 90% 45% at 32% 48%,#3cffaa88,#3cffaa00 70%),radial-gradient(ellipse 85% 40% at 68% 40%,#7878ff77,#7878ff00 70%),radial-gradient(ellipse 70% 35% at 50% 56%,#38e8ff55,#38e8ff00 70%),linear-gradient(#02040f,#0d2442 60%);position:relative;overflow:hidden}
+  .sc-tile i[data-scene-art=aurora]::after{content:"";position:absolute;inset:auto 0 40% 0;height:28%;background:linear-gradient(162deg,transparent 34%,#182642 35%) left/36% 100% repeat-x,linear-gradient(198deg,transparent 34%,#121d34 35%) 18% 0/36% 100% repeat-x}
 }
 /* the Home card lets the moving aurora show through instead of a still picture */
 :root[data-design=new][data-pic=aurora] .ht-hero{background:linear-gradient(180deg,#05091db3 0%,#05091d40 45%,#05091d14 66%,#05091d66 100%)!important}

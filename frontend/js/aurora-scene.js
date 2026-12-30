@@ -1,387 +1,1089 @@
-/* Moving Scenes (Settings > Look > Scene). Part 1: Aurora (owner asked 30 Dec 2026, idea from a reel they liked). Part 2 at the end: motion over the other pictures.
-   A moving picture behind every page: northern lights over snowy mountains, mirrored in a still lake, stars and the odd shooting star.
-   Our own drawing on a <canvas>, no pictures or libraries. It runs only while <html data-pic="aurora"> is set (scene.js),
-   draws at reduced size (about 30 frames a second, 24 on phones), stops when the tab is hidden, and draws one still frame
-   when the device asks for less motion. */
+/* Moving Scenes (Settings > Look > Scene).
+   Four live night scenes drawn on <canvas> behind every page of the New design:
+   - Part 1: Aurora (#aurora-scene) — folded northern lights over craggy alpine peaks, pine shore, cabin light & glacial lake
+   - Part 2: Legacy #scene-fx guard (disabled for the four live scenes)
+   - Part 3: Hanabi (#hanabi-scene) — Japanese summer fireworks with lit smoke, trails, mountain rim light, pagoda & lake boats
+   - Part 4: Sea (tide) & City (city) (#night-scene) — moonlit ocean with lighthouse & sailboat; layered night skyline with waterfront
+   All canvases maintain 1:1 square pixel aspect ratio across phones and laptops, pause when hidden, and draw one frame on reduced motion. */
+
 (() => {
   'use strict';
   const root = document.documentElement;
-  let cv = null, cx = null, sky = null, land = null, raf = 0, last = 0, t0 = 0, W = 0, H = 0, horizon = 0, shoot = null, on = false;
   const phone = () => innerWidth < 700;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* slowly changing colours of the lights: green, teal, violet, pink */
-  const HUES = [[60, 255, 170], [40, 220, 255], [170, 110, 255], [255, 90, 190]];
-  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  const hue = t => { const p = (t / 26000) % HUES.length, i = Math.floor(p), k = p - i, s = k * k * (3 - 2 * k); return mix(HUES[i], HUES[(i + 1) % HUES.length], s); };
-  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
-
-  function size() {
-    const scale = phone() ? .5 : .55, w = Math.max(320, Math.round(innerWidth * scale)), h = Math.max(240, Math.round(innerHeight * scale));
-    if (w === W && h === H) return; W = cv.width = w; H = cv.height = h; horizon = Math.round(H * .62);
-    /* sky with stars, drawn once */
-    sky = document.createElement('canvas'); sky.width = W; sky.height = horizon; const s = sky.getContext('2d');
-    const g = s.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, '#02040f'); g.addColorStop(.55, '#071433'); g.addColorStop(1, '#0d2442');
-    s.fillStyle = g; s.fillRect(0, 0, W, horizon);
-    for (let i = 0, n = Math.round(W * horizon / 900); i < n; i++) { const r = rnd(); s.fillStyle = `rgba(255,255,255,${.25 + r * .7})`; s.fillRect(rnd() * W, rnd() * horizon * .95, r > .93 ? 1.6 : 1, r > .93 ? 1.6 : 1); }
-    /* mountains with snow, drawn once */
-    land = document.createElement('canvas'); land.width = W; land.height = H; const m = land.getContext('2d');
-    const ridge = (base, amp, step, col, snow) => {
-      const pts = []; let y = base;
-      for (let x = -step; x <= W + step; x += step) { y = base - amp * (.35 + .65 * Math.abs(Math.sin(x * .011 + base) * Math.cos(x * .004 + amp))) - rnd() * amp * .12; pts.push([x, y]); }
-      m.beginPath(); m.moveTo(-step, horizon); pts.forEach(([x, py]) => m.lineTo(x, py)); m.lineTo(W + step, horizon); m.closePath();
-      const lg = m.createLinearGradient(0, base - amp, 0, horizon); lg.addColorStop(0, col[0]); lg.addColorStop(1, col[1]); m.fillStyle = lg; m.fill();
-      if (snow) { m.save(); m.clip(); const sg = m.createLinearGradient(0, base - amp, 0, base - amp * .35); sg.addColorStop(0, 'rgba(215,235,255,.55)'); sg.addColorStop(1, 'rgba(215,235,255,0)'); m.fillStyle = sg; m.fillRect(0, base - amp * 1.3, W, amp); m.restore(); m.beginPath(); pts.forEach(([x, py], i) => i ? m.lineTo(x, py) : m.moveTo(x, py)); m.strokeStyle = 'rgba(190,225,255,.35)'; m.lineWidth = 1; m.stroke(); }
-    };
-    ridge(horizon - H * .02, H * .2, Math.max(10, W / 48), ['#2a3a55', '#0b1426'], true);
-    ridge(horizon + 1, H * .11, Math.max(8, W / 64), ['#16233b', '#070d1b'], true);
-  }
-
-  /* one curtain of light: thin columns whose top edge waves and whose glow fades upwards */
-  function curtain(c, t, base, height, speed, off, col, alpha) {
-    const step = phone() ? 3 : 2;
-    for (let x = 0; x < W; x += step) {
-      const u = x / W, wave = Math.sin(u * 6.3 + t * speed + off) * .5 + Math.sin(u * 13.1 - t * speed * 1.7 + off * 2) * .25 + Math.sin(u * 2.1 + t * speed * .4) * .25;
-      const top = base - height * (.55 + .45 * wave), rays = .62 + .38 * Math.sin(x * .9 + Math.sin(x * .07 + t * .6) * 3), bright = Math.max(0, .35 + .65 * Math.sin(u * 9 + t * speed * 2.3 + off)) * alpha * rays;
-      if (bright < .02) continue;
-      const g = c.createLinearGradient(0, top, 0, base + height * .12);
-      g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.45, `rgba(${col},${bright * .55})`); g.addColorStop(.85, `rgba(${col},${bright})`); g.addColorStop(1, `rgba(${col},0)`);
-      c.fillStyle = g; c.fillRect(x, top, step, base + height * .12 - top);
-    }
-  }
-
-  function frame(now) {
-    raf = 0; if (!on) return;
-    const fps = phone() ? 24 : 30;
-    if (now - last < 1000 / fps - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
-    last = now; const t = (now - t0) / 1000, c = cx;
-    c.globalCompositeOperation = 'source-over'; c.drawImage(sky, 0, 0);
-    /* twinkle */
-    for (let i = 0; i < 14; i++) { const x = (Math.sin(i * 91.7) * .5 + .5) * W, y = (Math.cos(i * 37.3) * .5 + .5) * horizon * .8, a = .5 + .5 * Math.sin(t * (1.3 + i * .21) + i); c.fillStyle = `rgba(255,255,255,${a * .8})`; c.fillRect(x, y, 1.4, 1.4); }
-    /* the lights */
-    c.globalCompositeOperation = 'lighter';
-    const a = hue(now), b = hue(now + 9000), d = hue(now + 17000);
-    curtain(c, t, horizon * .8, horizon * .7, .18, 0, a.join(','), .95);
-    curtain(c, t, horizon * .68, horizon * .55, .24, 2.1, b.join(','), .7);
-    curtain(c, t, horizon * .9, horizon * .45, .13, 4.2, d.join(','), .55);
-    /* a soft glow along the horizon */
-    const glow = c.createLinearGradient(0, horizon * .55, 0, horizon); glow.addColorStop(0, 'rgba(0,0,0,0)'); glow.addColorStop(1, `rgba(${a.join(',')},.28)`); c.fillStyle = glow; c.fillRect(0, horizon * .55, W, horizon * .45);
-    /* shooting star now and then */
-    if (!shoot && !still() && Math.random() < .004) shoot = { x: W * (.3 + Math.random() * .6), y: horizon * (.05 + Math.random() * .25), life: 0 };
-    if (shoot) { const p = shoot.life / 40, x = shoot.x - p * W * .25, y = shoot.y + p * horizon * .18, g = c.createLinearGradient(x, y, x + W * .06, y - horizon * .04); g.addColorStop(0, `rgba(255,255,255,${.9 * (1 - p)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = g; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + W * .06, y - horizon * .04); c.stroke(); if (++shoot.life > 40) shoot = null; }
-    c.globalCompositeOperation = 'source-over';
-    c.drawImage(land, 0, 0);
-    /* the lake: the sky and mountains upside down, with small ripples, darker further down */
-    const band = phone() ? 4 : 3, deep = H - horizon;
-    for (let y = 0; y < deep; y += band) {
-      const src = horizon - y - band, shift = Math.sin(y * .25 + t * 1.6) * (1 + y / deep * 3);
-      if (src < 0) break;
-      c.globalAlpha = .55 * (1 - y / deep * .7);
-      c.drawImage(cv, 0, src, W, band, shift, horizon + y, W, band);
-    }
-    c.globalAlpha = 1;
-    const lake = c.createLinearGradient(0, horizon, 0, H); lake.addColorStop(0, 'rgba(4,10,28,.15)'); lake.addColorStop(1, 'rgba(2,5,16,.85)'); c.fillStyle = lake; c.fillRect(0, horizon, W, deep);
-    c.fillStyle = 'rgba(200,230,255,.12)'; c.fillRect(0, horizon, W, 1);
-    if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
-  }
-
-  function start() {
-    if (on) return; on = true;
-    if (!cv) { cv = document.createElement('canvas'); cv.id = 'aurora-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }
-    document.body.prepend(cv); t0 = t0 || performance.now(); size(); last = 0; raf = requestAnimationFrame(frame);
-  }
-  function stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); }
-  const sync = () => (root.dataset.pic === 'aurora' && root.dataset.scene ? start() : stop());
-  addEventListener('resize', () => { if (on) { size(); if (still()) frame(performance.now()); } });
-  document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
-  window.auroraScene = { sync };
-  if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
-})();
-
-/* Part 2: the other Scene pictures move (owner asked, 30 Dec 2026). A see-through canvas (#scene-fx) above the picture:
-   clouds and birds by day, twinkling stars and a shooting star at night, falling petals on Sakura, sparkles on the Sea,
-   fireflies on Hills at night and rain on Neon. Half size, about 30 frames a second, nothing when the device asks for less motion. */
-(() => {
-  'use strict';
-  const root = document.documentElement;
-  let cv = null, cx = null, raf = 0, last = 0, W = 0, H = 0, S = 1, key = '', P = null, hero = null, hx = null, heroAt = 0, shoot = null;
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const phone = () => innerWidth < 700;
   const R = (a, b) => a + Math.random() * (b - a);
-  const want = () => root.dataset.scene && root.dataset.pic && !/^(aurora|hanabi)$/.test(root.dataset.pic) && root.dataset.design === 'new' && !still();
-  const CLOUD = { day: '255,255,255', dawn: '255,228,236', dusk: '255,206,192', night: '190,200,255' };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mixRGB = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 
-  function build() {
-    const pic = root.dataset.pic, t = root.dataset.scene, night = t === 'night', n = phone() ? .6 : 1;
-    P = { pic, t, night, clouds: [], stars: [], petals: [], glints: [], flies: [], rain: [], birds: null, birdAt: performance.now() + R(3000, 8000) };
-    if (pic !== 'neon') for (let i = 0; i < 5; i++) P.clouds.push({ x: R(-.2, 1), y: R(.04, .34), w: R(.16, .3), s: R(.004, .01) });
-    if (night && pic !== 'neon') for (let i = 0; i < 60 * n; i++) P.stars.push({ x: Math.random(), y: R(0, .42), r: R(.6, 1.6), f: R(.8, 2.4), o: R(0, 6) });
-    if (pic === 'sakura') for (let i = 0; i < 38 * n; i++) P.petals.push({ x: Math.random(), y: Math.random(), v: R(.03, .07), sw: R(.6, 1.6), a: R(0, 6), sp: R(1, 3), z: R(.7, 1.4) });
-    if (pic === 'sea') for (let i = 0; i < 34 * n; i++) P.glints.push({ x: Math.random(), y: R(.66, .97), w: R(.006, .016), f: R(1, 3), o: R(0, 6) });
-    if (pic === 'hills' && night || pic === 'town' && night) for (let i = 0; i < 18 * n; i++) P.flies.push({ x: Math.random(), y: R(.6, .95), a: R(0, 6), f: R(.5, 1.5) });
-    if (pic === 'neon') for (let i = 0; i < 80 * n; i++) P.rain.push({ x: Math.random(), y: Math.random(), l: R(.015, .03), v: R(.7, 1.1) });
+  /* Square-pixel buffer sizing so circles (moon, bursts) never stretch into ovals on tall phone screens */
+  function fitSize(scale, minDim = 280) {
+    const iw = Math.max(1, innerWidth), ih = Math.max(1, innerHeight);
+    let w = Math.round(iw * scale), h = Math.round(ih * scale);
+    const small = Math.min(w, h);
+    if (small < minDim) { const k = minDim / small; w = Math.round(w * k); h = Math.round(h * k); }
+    return [w, h];
   }
-  function size() {
-    S = phone() ? .6 : .7; const w = Math.round(innerWidth * S), h = Math.round(innerHeight * S);
-    if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; }
+
+  /* Deterministic PRNG & smooth 1D/2D fractal noise for crags, clouds and grain */
+  function makeRng(seed = 1337) {
+    let s = seed >>> 0 || 1;
+    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   }
-  function cloud(c, x, y, w, col, a) {
-    for (let i = 0; i < 5; i++) {
-      const cx2 = x + (i - 2) * w * .18, cy = y + Math.sin(i * 1.7) * w * .04, r = w * (.16 + .08 * Math.cos(i * 2.1));
-      const g = c.createRadialGradient(cx2, cy, 0, cx2, cy, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
-      c.fillStyle = g; c.fillRect(cx2 - r, cy - r, r * 2, r * 2);
+  function fbm1(x, seed = 1) {
+    const val = n => Math.abs(Math.sin(n * 127.1 + seed * 311.7) * 43758.5453) % 1;
+    let sum = 0, amp = .5, freq = 1;
+    for (let o = 0; o < 4; o++) {
+      const xi = Math.floor(x * freq), f = x * freq - xi, u = f * f * (3 - 2 * f);
+      sum += amp * lerp(val(xi), val(xi + 1), u);
+      freq *= 2.07; amp *= .48;
+    }
+    return sum;
+  }
+
+  function makeGrad(c, x0, y0, x1, y1, stops) {
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    for (const [o, col] of stops) g.addColorStop(o, col);
+    return g;
+  }
+
+  /* Pre-rendered soft radial glow sprite (faster and smoother than per-frame gradients) */
+  function makeGlowSprite(size, inner, mid, outer) {
+    const [cv, c] = mkCanvas(size, size), r = size / 2;
+    const g = c.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, inner);
+    if (mid) g.addColorStop(.35, mid);
+    g.addColorStop(1, outer);
+    c.fillStyle = g; c.fillRect(0, 0, size, size);
+    return cv;
+  }
+
+  /* Pre-rendered wispy organic cloud bank (never flat circles) */
+  function makeCloudSprite(w, h, litCol, shadowCol, seed) {
+    const [cv, c] = mkCanvas(w, h), rng = makeRng(seed);
+    for (let i = 0; i < 34; i++) {
+      const u = (i / 33) * .72 + .14 + (rng() - .5) * .12;
+      const arch = Math.sin(u * Math.PI);
+      const x = u * w, y = h * (.58 - arch * .22 + (rng() - .5) * .18);
+      const rx = w * (.09 + rng() * .13) * (.55 + arch * .6), ry = rx * (.32 + rng() * .22);
+      c.save(); c.translate(x, y); c.scale(1, ry / rx);
+      const g = c.createRadialGradient(0, -rx * .15, 0, 0, 0, rx);
+      const a = (.05 + rng() * .07) * (.45 + arch * .65);
+      g.addColorStop(0, `rgba(${litCol},${a})`);
+      g.addColorStop(.55, `rgba(${shadowCol},${a * .55})`);
+      g.addColorStop(1, `rgba(${shadowCol},0)`);
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 6.283); c.fill();
+      c.restore();
+    }
+    return cv;
+  }
+
+  /* Subtle cinematic film grain + gentle radial edge vignette, baked once per resize */
+  function makeFilmOverlay(w, h, vigAlpha = .34, grainAlpha = 8) {
+    const [cv, c] = mkCanvas(w, h), rng = makeRng(91);
+    const img = c.createImageData(w, h), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = (rng() * 255) | 0;
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = grainAlpha;
+    }
+    c.putImageData(img, 0, 0);
+    const r = Math.hypot(w, h) * .56;
+    const vg = c.createRadialGradient(w * .5, h * .46, r * .42, w * .5, h * .5, r);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, `rgba(1,3,10,${vigAlpha})`);
+    c.fillStyle = vg; c.fillRect(0, 0, w, h);
+    return cv;
+  }
+
+  /* Varied-temperature starfield with brightness power curve */
+  const STAR_COLS = ['255,244,225', '238,246,255', '210,230,255', '255,224,190'];
+  function makeStars(n, w, maxY, seed = 42, moonX = -1, moonY = -1, moonKeepOut = 0) {
+    const rng = makeRng(seed), out = [];
+    for (let i = 0; i < n; i++) {
+      const x = rng() * w, y = Math.pow(rng(), 1.25) * maxY;
+      if (moonKeepOut > 0 && Math.hypot(x - moonX, y - moonY) < moonKeepOut * (.7 + rng() * .8)) continue;
+      const bright = Math.pow(rng(), 2.4);
+      out.push({
+        x, y,
+        r: .65 + bright * 1.4,
+        base: .18 + bright * .75,
+        f: .6 + rng() * 2.1,
+        o: rng() * 6.28,
+        col: STAR_COLS[(rng() * STAR_COLS.length) | 0]
+      });
+    }
+    return out;
+  }
+  function drawStars(c, stars, t) {
+    for (const s of stars) {
+      const tw = .65 + .35 * Math.sin(t * s.f + s.o);
+      c.fillStyle = `rgba(${s.col},${s.base * tw})`;
+      c.fillRect(s.x, s.y, s.r, s.r);
     }
   }
-  function frame(now) {
-    raf = 0; if (!cv) return;
-    if (now - last < 1000 / (phone() ? 24 : 30) - 2) { raf = requestAnimationFrame(frame); return; }
-    const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
-    const k = [root.dataset.pic, root.dataset.scene].join(); if (k !== key) { key = k; build(); }
-    const c = cx, t = now / 1000, light = root.dataset.tone === 'light'; c.clearRect(0, 0, W, H);
-    /* clouds */
-    const col = CLOUD[P.t] || CLOUD.day, ca = P.night ? .1 : light ? .7 : .45;
-    for (const q of P.clouds) { q.x += q.s * dt; if (q.x - q.w > 1.1) { q.x = -q.w; q.y = R(.04, .34); } cloud(c, q.x * W, q.y * H, q.w * W, col, ca); }
-    /* stars and a shooting star */
-    for (const s of P.stars) { c.fillStyle = `rgba(255,255,255,${.25 + .65 * (.5 + .5 * Math.sin(t * s.f + s.o))})`; c.fillRect(s.x * W, s.y * H, s.r, s.r); }
-    if (P.night && P.pic !== 'neon') {
-      if (!shoot && Math.random() < .003) shoot = { x: R(.35, .95), y: R(.04, .22), l: 0 };
-      if (shoot) { const p = shoot.l / 36, x = (shoot.x - p * .3) * W, y = (shoot.y + p * .12) * H, g = c.createLinearGradient(x, y, x + W * .07, y - H * .03); g.addColorStop(0, `rgba(255,255,255,${.9 * (1 - p)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = g; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + W * .07, y - H * .03); c.stroke(); if (++shoot.l > 36) shoot = null; }
-    }
-    /* birds by day on the open pictures */
-    if (!P.night && /^(mtn|hills|sea|town)$/.test(P.pic)) {
-      if (!P.birds && now > P.birdAt) { const y = R(.12, .3), n = 3 + (Math.random() * 3 | 0); P.birds = Array.from({ length: n }, (_, i) => ({ x: -.05 - i * .03, y: y + (i % 2 ? .02 : 0) * i * .5, f: R(0, 6) })); }
-      if (P.birds) {
-        c.strokeStyle = light ? 'rgba(40,40,70,.55)' : 'rgba(20,20,40,.5)'; c.lineWidth = 1.3;
-        for (const b of P.birds) { b.x += .035 * dt; const x = b.x * W, y = b.y * H, s = 5 * (W / 900 + .5), u = Math.sin(t * 8 + b.f) * s * .6; c.beginPath(); c.moveTo(x - s, y - u); c.quadraticCurveTo(x - s * .4, y - u * .3, x, y); c.quadraticCurveTo(x + s * .4, y - u * .3, x + s, y - u); c.stroke(); }
-        if (P.birds.every(b => b.x > 1.08)) { P.birds = null; P.birdAt = now + R(12000, 25000); }
+
+  /* Perspective water reflection without zig-zag moire slices */
+  function drawWaterReflect(c, src, hz, w, h, t, { alpha = .52, darkTop = 'rgba(3,8,22,.22)', darkBot = 'rgba(2,4,14,.86)', rippleAmp = 1.6, lineCol = '155,185,235' } = {}) {
+    const deep = h - hz;
+    if (deep <= 0) return;
+    c.save();
+    c.beginPath(); c.rect(0, hz, w, deep); c.clip();
+    // Soft flipped base
+    c.globalAlpha = alpha;
+    c.translate(0, hz * 2);
+    c.scale(1, -1);
+    c.drawImage(src, 0, Math.max(0, hz - deep), w, deep, 0, Math.max(0, hz - deep), w, deep);
+    c.restore();
+
+    // Depth darkening + subtle horizontal swell bands (closer swells are wider and slower)
+    c.fillStyle = makeGrad(c, 0, hz, 0, h, [[0, darkTop], [.45, 'rgba(3,7,20,.58)'], [1, darkBot]]);
+    c.fillRect(0, hz, w, deep);
+
+    const bands = phone() ? 22 : 34;
+    for (let i = 0; i < bands; i++) {
+      const d = Math.pow(i / bands, 1.55);
+      const y = hz + 2 + d * (deep - 4);
+      const wave = Math.sin(i * 2.3 - t * (1.1 + (1 - d) * .8));
+      if (wave > .15) {
+        const len = w * (.08 + d * .26), x = ((Math.sin(i * 91.7) * .5 + .5) * w + Math.sin(t * .4 + i) * rippleAmp * 12) % (w + len) - len * .5;
+        c.fillStyle = `rgba(${lineCol},${(.03 + .05 * (1 - d)) * wave})`;
+        c.fillRect(x, y, len, .8 + d * 1.4);
+      } else {
+        c.fillStyle = `rgba(1,3,10,${.08 + d * .18})`;
+        c.fillRect(0, y, w, 1 + d * 2.2);
       }
     }
-    /* sakura petals */
-    for (const p of P.petals) {
-      p.y += p.v * dt; p.a += p.sp * dt; const x = (p.x + Math.sin(t * .6 + p.sw * 3) * .02) * W, y = p.y * H;
-      if (p.y > 1.05) { p.y = -.05; p.x = Math.random(); }
-      c.save(); c.translate(x, y); c.rotate(p.a); c.scale(p.z, p.z * (.6 + .4 * Math.abs(Math.sin(p.a)))); c.fillStyle = P.night ? 'rgba(255,190,215,.6)' : 'rgba(255,178,206,.9)';
-      c.beginPath(); c.ellipse(0, 0, 4, 2.4, 0, 0, 6.3); c.fill(); c.restore();
-    }
-    /* sparkles on the sea */
-    for (const g of P.glints) { const a = Math.max(0, Math.sin(t * g.f + g.o)); if (a < .2) continue; c.fillStyle = `rgba(255,255,255,${a * (P.night ? .5 : .85)})`; c.fillRect(g.x * W, g.y * H, g.w * W, 1.2); }
-    /* fireflies */
-    for (const f of P.flies) { f.a += f.f * dt; const x = (f.x + Math.sin(f.a) * .02) * W, y = (f.y + Math.cos(f.a * 1.3) * .015) * H, a = .5 + .5 * Math.sin(t * 2 * f.f + f.a); const g = c.createRadialGradient(x, y, 0, x, y, 7); g.addColorStop(0, `rgba(255,236,140,${a})`); g.addColorStop(1, 'rgba(255,236,140,0)'); c.fillStyle = g; c.fillRect(x - 7, y - 7, 14, 14); }
-    /* rain on Neon */
-    if (P.rain.length) { c.strokeStyle = 'rgba(170,215,255,.35)'; c.lineWidth = 1; c.beginPath(); for (const d of P.rain) { d.y += d.v * dt; if (d.y > 1.03) { d.y = -.03; d.x = Math.random(); } const x = d.x * W, y = d.y * H; c.moveTo(x, y); c.lineTo(x - d.l * H * .18, y + d.l * H); } c.stroke(); }
-    /* the Home card has its own picture: copy the same motion into it */
-    if (now - heroAt > 500) { heroAt = now; const h = document.querySelector('#app .ht-hero'); if (h !== hero?.parentNode) { hero?.remove(); hero = null; if (h) { hero = document.createElement('canvas'); hero.className = 'ht-fx'; hero.setAttribute('aria-hidden', 'true'); h.prepend(hero); hx = hero.getContext('2d'); } } }
-    if (hero?.isConnected) {
-      const r = hero.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.width) {
-        const w = Math.round(r.width * S), h = Math.round(r.height * S); if (hero.width !== w || hero.height !== h) { hero.width = w; hero.height = h; }
-        hx.clearRect(0, 0, w, h); hx.drawImage(cv, -r.left * S, -r.top * S);
+    // Soft atmospheric mist right along the shoreline
+    c.fillStyle = makeGrad(c, 0, hz - deep * .08, 0, hz + deep * .14, [[0, 'rgba(180,210,255,0)'], [.5, 'rgba(170,205,245,.09)'], [1, 'rgba(180,210,255,0)']]);
+    c.fillRect(0, hz - deep * .08, w, deep * .22);
+  }
+
+  /* =========================================================================
+     PART 1: AURORA (#aurora-scene)
+     ========================================================================= */
+  (() => {
+    let cv = null, cx = null, sky = null, abuf = null, ac = null, landFar = null, landNear = null, film = null, glowSpr = null;
+    let stars = [], clouds = [], raf = 0, last = 0, t0 = 0, W = 0, H = 0, hz = 0, shoot = null, on = false;
+    const HUES = [[55, 245, 165], [45, 215, 250], [160, 115, 255], [235, 95, 185]];
+    const hueAt = t => {
+      const p = (t / 28000) % HUES.length, i = Math.floor(p), k = p - i, s = k * k * (3 - 2 * k);
+      return mixRGB(HUES[i], HUES[(i + 1) % HUES.length], s);
+    };
+
+    function paintRidge(ctx, base, amp, step, fillStops, snowAlpha, seed) {
+      const pts = [];
+      for (let x = -step; x <= W + step; x += step) {
+        const n = fbm1(x / Math.max(95, W * .16), seed);
+        const crag = Math.abs(fbm1(x / Math.max(40, W * .06), seed + 19) - .5) * .32;
+        const ridge = Math.abs(Math.sin(x * .0055 + seed) * .62 + Math.cos(x * .0024 - seed * .7) * .38);
+        const y = base - amp * (.22 + .50 * ridge + .38 * n + crag);
+        pts.push([x, y]);
+      }
+      ctx.beginPath(); ctx.moveTo(-step, hz + 2);
+      for (const [x, y] of pts) ctx.lineTo(x, y);
+      ctx.lineTo(W + step, hz + 2); ctx.closePath();
+      ctx.fillStyle = makeGrad(ctx, 0, base - amp * 1.15, 0, hz, fillStops);
+      ctx.fill();
+
+      if (snowAlpha > 0) {
+        // Continuous smooth snow band along upper crags (zero vertical block seams)
+        ctx.save(); ctx.clip();
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const [x, y] = pts[i];
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const [x, y] = pts[i];
+          const elev = clamp((base - amp * .28 - y) / (amp * .55), 0, 1);
+          const gully = .35 + .65 * fbm1(x / Math.max(36, W * .05), seed + 11);
+          const depth = amp * (.06 + .34 * elev * gully);
+          ctx.lineTo(x, y + depth);
+        }
+        ctx.closePath();
+        ctx.fillStyle = makeGrad(ctx, 0, base - amp * 1.1, 0, base - amp * .1, [
+          [0, `rgba(215,236,255,${snowAlpha})`],
+          [.65, `rgba(185,215,248,${snowAlpha * .42})`],
+          [1, 'rgba(170,205,245,0)']
+        ]);
+        ctx.fill();
+        ctx.restore();
       }
     }
-    if (!document.hidden) raf = requestAnimationFrame(frame);
-  }
-  function start() {
-    if (!cv) { cv = document.createElement('canvas'); cv.id = 'scene-fx'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }
-    if (!cv.isConnected) document.body.prepend(cv);
-    size(); key = ''; if (!raf) raf = requestAnimationFrame(frame);
-  }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); hero?.remove(); hero = null; }
-  const sync = () => (want() ? start() : stop());
-  addEventListener('resize', () => { if (cv?.isConnected) size(); });
-  document.addEventListener('visibilitychange', () => { if (cv?.isConnected && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
-  if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
-})();
 
-/* Part 3: Hanabi (owner asked, 30 Dec 2026, from a fireworks reel): a Japanese fireworks night. Shells rise and open as peonies,
-   gold chrysanthemums, split shells with small coloured flowers inside and falling willow trails. The bursts light the mountains,
-   a pagoda stands on the left and everything shows again in the lake. Our own drawing on <canvas id="hanabi-scene">. */
-(() => {
-  'use strict';
-  const root = document.documentElement;
-  let cv = null, cx = null, fx = null, fc = null, land = null, dots = null, lit = null, lc = null, raf = 0, last = 0, W = 0, H = 0, hz = 0, on = false, next = 0;
-  let shells = [], sparks = [], flashes = [], glow = [0, 0, 0];
-  const phone = () => innerWidth < 700, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, R = (a, b) => a + Math.random() * (b - a);
-  const COLS = [[255, 120, 170], [120, 200, 255], [255, 210, 120], [170, 140, 255], [120, 255, 190], [255, 150, 90]], GOLD = [255, 205, 140];
-  const pick = () => COLS[Math.random() * COLS.length | 0];
+    function size() {
+      const [w, h] = fitSize(phone() ? .56 : .58, 300);
+      if (w === W && h === H) return;
+      W = cv.width = w; H = cv.height = h;
+      hz = Math.round(H * (phone() ? .60 : .63));
 
-  function size() {
-    const s = phone() ? .55 : .6, w = Math.max(320, Math.round(innerWidth * s)), h = Math.max(240, Math.round(innerHeight * s));
-    if (w === W && h === H) return; W = cv.width = fx.width = w; H = cv.height = fx.height = h; hz = Math.round(H * .74);
-    /* mountains and the pagoda, drawn once as a dark cut-out; the light of the bursts is painted over them each frame */
-    land = document.createElement('canvas'); land.width = W; land.height = hz; const m = land.getContext('2d');
-    const ridge = (base, amp, step, col) => { m.beginPath(); m.moveTo(0, hz); let x = 0; while (x <= W + step) { const y = base - amp * (.45 + .55 * Math.abs(Math.sin(x * .013 + amp) * Math.cos(x * .005 + base))) - Math.random() * amp * .12; m.lineTo(x, y); x += step; } m.lineTo(W, hz); m.closePath(); m.fillStyle = col; m.fill(); };
-    ridge(hz - H * .04, H * .2, Math.max(6, W / 90), '#101426'); ridge(hz, H * .1, Math.max(5, W / 120), '#090b16');
-    const px = W * .07, pw = W * .034, ph = H * .2; m.fillStyle = '#05060d';
-    for (let i = 0; i < 5; i++) { const y = hz - ph * (i + 1) / 5.4, w = pw * (1.25 - i * .17); m.fillRect(px - w * .35, y, w * .7, ph / 5.4 + 1); m.beginPath(); m.moveTo(px - w * .75, y + 2); m.lineTo(px + w * .75, y + 2); m.lineTo(px + w * .45, y - ph * .04); m.lineTo(px - w * .45, y - ph * .04); m.closePath(); m.fill(); m.fillStyle = 'rgba(255,170,90,.55)'; m.fillRect(px - 1, y + ph * .05, 2, 2); m.fillStyle = '#05060d'; }
-    m.fillRect(px - .8, hz - ph * 1.08, 1.6, ph * .2);
-    dots = document.createElement('canvas'); dots.width = W; dots.height = hz; const d = dots.getContext('2d'), px2 = m.getImageData(0, 0, W, hz).data;
-    d.fillStyle = '#fff'; for (let y = 0; y < hz; y += 2) for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (px2[i + 3] > 200 && px2[i] > 8 && Math.random() < .55) { d.globalAlpha = R(.35, 1); d.fillRect(x, y, 1, 1); } }
-    lit = document.createElement('canvas'); lit.width = W; lit.height = hz; lc = lit.getContext('2d');
-  }
-  function burst(s) {
-    const n = (phone() ? .55 : 1), a = s.col, add = (k, sp, life, col, drag, grav, x = s.x, y = s.y) => { for (let i = 0; i < k * n; i++) { const t = i / (k * n) * 6.283 + R(-.03, .03), v = sp * R(.85, 1.05); sparks.push({ x, y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, life, age: 0, col, drag, grav, tw: Math.random() < .3 }); } };
-    const big = W * .0008 * R(.8, 1.3);
-    if (s.kind === 'peony') add(140, big * 210, 1.6, a, .975, 30);
-    if (s.kind === 'chrys') add(170, big * 230, 2.2, GOLD, .97, 40);
-    if (s.kind === 'willow') add(110, big * 190, 3.4, GOLD, .955, 55);
-    if (s.kind === 'split') { add(160, big * 240, 2, GOLD, .972, 35); for (let i = 0; i < 6; i++) { const t = i / 6 * 6.283, r = W * .05; shells.push({ kind: 'small', x: s.x + Math.cos(t) * r, y: s.y + Math.sin(t) * r, at: performance.now() + 450 + i * 60, col: pick(), up: false }); } }
-    if (s.kind === 'small') add(55, big * 85, 1.3, s.col, .965, 25);
-    const w = s.kind === 'small' ? .25 : 1; flashes.push({ x: s.x, y: s.y, col: s.kind === 'peony' || s.kind === 'small' ? s.col : GOLD, a: w, r: W * (s.kind === 'small' ? .06 : .22) }); glow = glow.map((g, i) => Math.min(1.6, g + (s.kind === 'peony' || s.kind === 'small' ? a : GOLD)[i] / 255 * w));
-  }
-  function launch(now) {
-    const kinds = ['peony', 'peony', 'chrys', 'split', 'willow'], kind = kinds[Math.random() * kinds.length | 0];
-    shells.push({ kind, x: W * R(.2, .85), y: hz, ty: H * R(.16, .42), col: pick(), up: true, at: now });
-  }
-  function frame(now) {
-    raf = 0; if (!on) return;
-    if (now - last < 1000 / (phone() ? 24 : 30) - 2) { raf = requestAnimationFrame(frame); return; }
-    const dt = Math.min(.08, (now - (last || now)) / 1000); last = now;
-    if (now > next && sparks.length < (phone() ? 700 : 1500)) { launch(now); if (Math.random() < .5) launch(now); if (Math.random() < .2) launch(now); next = now + R(500, 1500); }
-    /* fading trails: the spark layer keeps a little of the last frame */
-    fc.globalCompositeOperation = 'destination-out'; fc.fillStyle = 'rgba(0,0,0,.22)'; fc.fillRect(0, 0, W, H); fc.globalCompositeOperation = 'lighter';
-    shells = shells.filter(s => {
-      if (s.up) { s.y -= (s.y - s.ty) * 2.2 * dt + H * .12 * dt; fc.fillStyle = 'rgba(255,220,170,.9)'; fc.fillRect(s.x + Math.sin(now / 60) * .6, s.y, 1.4, 3); if (s.y - s.ty < 3) { burst(s); return false; } return true; }
-      if (now >= s.at) { burst(s); return false; } return true;
-    });
-    sparks = sparks.filter(p => {
-      p.age += dt; if (p.age > p.life) return false;
-      p.vx *= p.drag; p.vy = p.vy * p.drag + p.grav * dt * (W / 900); p.x += p.vx * dt; p.y += p.vy * dt;
-      const k = 1 - p.age / p.life, a = k * k * (p.tw ? .5 + .5 * Math.sin(p.age * 40) : 1);
-      fc.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a})`; fc.fillRect(p.x - .6, p.y - .6, 2.4, 2.4); fc.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a * .22})`; fc.fillRect(p.x - 2, p.y - 2, 5, 5); return true;
-    });
-    glow = glow.map(g => g * Math.pow(.25, dt));
-    /* sky, the burst light on the sky and mountains, then sparks and lake */
-    const c = cx, gl = glow.map(v => Math.round(Math.min(1, v) * 255)), gs = Math.min(1, (glow[0] + glow[1] + glow[2]) / 3);
-    const sky = c.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#020309'); sky.addColorStop(1, `rgb(${8 + gl[0] * .06 | 0},${10 + gl[1] * .05 | 0},${22 + gl[2] * .06 | 0})`);
-    c.globalCompositeOperation = 'source-over'; c.fillStyle = sky; c.fillRect(0, 0, W, hz);
-    flashes = flashes.filter(q => { q.a *= Math.pow(.2, dt); if (q.a < .02) return false; c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r); g.addColorStop(0, `rgba(${q.col},${q.a * .35})`); g.addColorStop(1, `rgba(${q.col},0)`); c.fillStyle = g; c.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); c.globalCompositeOperation = 'source-over'; return true; });
-    c.drawImage(land, 0, 0);
-    /* the bursts light the mountains: a coloured wash kept only where the dotted ridges are */
-    lc.globalCompositeOperation = 'source-over'; lc.clearRect(0, 0, W, hz); const mc = gl.map((v, i) => Math.max(v, [90, 100, 160][i])), g = lc.createLinearGradient(0, hz * .45, 0, hz); g.addColorStop(0, `rgba(${mc},${.4 + gs * 1.1})`); g.addColorStop(1, `rgba(${mc},${.12 + gs * .4})`); lc.fillStyle = g; lc.fillRect(0, 0, W, hz);
-    lc.globalCompositeOperation = 'destination-in'; lc.drawImage(dots, 0, 0); c.globalCompositeOperation = 'lighter'; c.drawImage(lit, 0, 0); c.globalCompositeOperation = 'source-over';
-    c.globalCompositeOperation = 'lighter'; c.drawImage(fx, 0, 0); c.globalCompositeOperation = 'source-over';
-    c.fillStyle = '#03040a'; c.fillRect(0, hz, W, H - hz);
-    const band = phone() ? 3 : 2, deep = H - hz;
-    for (let y = 0; y < deep; y += band) { const src = hz - y * 1.6 - band; if (src < 0) break; c.globalAlpha = .5 * (1 - y / deep * .8); c.drawImage(cv, 0, src, W, band, Math.sin(y * .5 + now / 300) * (1 + y / deep * 4), hz + y, W, band); }
-    c.globalAlpha = 1;
-    if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
-  }
-  function start() {
-    if (on) return; on = true;
-    if (!cv) { cv = document.createElement('canvas'); cv.id = 'hanabi-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); fx = document.createElement('canvas'); fc = fx.getContext('2d'); }
-    document.body.prepend(cv); size(); last = 0; next = 0;
-    if (still()) { launch(performance.now()); shells.forEach(s => { s.y = s.ty; }); for (let i = 0; i < 20; i++) { last = 0; frame(performance.now() + i * 40); } }
-    else raf = requestAnimationFrame(frame);
-  }
-  function stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); shells = []; sparks = []; }
-  const sync = () => (root.dataset.pic === 'hanabi' && root.dataset.scene ? start() : stop());
-  addEventListener('resize', () => { if (on) size(); });
-  document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
-  if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
-})();
+      // Half-res aurora buffer: bilinear upscaling creates authentic soft atmospheric curtains without bar-code stripes
+      const aw = Math.max(180, Math.round(W * .5)), ah = Math.max(120, Math.round(hz * .95));
+      [abuf, ac] = mkCanvas(aw, ah);
 
-/* Part 4: Sea and City (owner, 30 Dec 2026: "redo a few, remove the rest"). Two more night scenes drawn live like Aurora and Hanabi:
-   Sea = a moonlit sea with a moon path that shimmers, waves, a lighthouse and a sailboat drifting past.
-   City = a night skyline whose windows switch on and off, red roof lights, searchlights, a plane and a train.
-   One <canvas id="night-scene">; the still parts are drawn once per size, only the moving bits each frame. */
-(() => {
-  'use strict';
-  const root = document.documentElement, phone = () => innerWidth < 700, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const R = (a, b) => a + Math.random() * (b - a), lay = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
-  let cv = null, cx = null, raf = 0, last = 0, W = 0, H = 0, cur = '', S = null;
-  const grad = (c, y0, y1, stops) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
-  const makeStars = (n, maxY) => Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * maxY, r: R(.5, 1.4), f: R(.6, 2.2), o: R(0, 6) }));
-  const drawStars = (c, st, t) => { for (const s of st) { c.fillStyle = `rgba(255,255,255,${.2 + .6 * (.5 + .5 * Math.sin(t * s.f + s.o))})`; c.fillRect(s.x, s.y, s.r, s.r); } };
-  const drawClouds = (c, cl, dt, col) => { for (const k of cl) { k.x += k.v * dt; if (k.x - k.w > W) k.x = -k.w; for (let i = 0; i < 4; i++) { const x = k.x + (i - 1.5) * k.w * .28, y = k.y + Math.sin(i * 2.1) * k.w * .03, r = k.w * (.22 + .06 * Math.cos(i * 1.7)), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${k.a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } } };
-  const makeClouds = (n, y0, y1, a) => Array.from({ length: n }, () => ({ x: R(-.2, 1) * W, y: R(y0, y1) * H, w: R(.25, .45) * W, v: R(4, 10) * W / 900, a }));
+      // Night sky + subtle diagonal Milky Way dust wash
+      [sky] = mkCanvas(W, hz);
+      const sc = sky.getContext('2d');
+      sc.fillStyle = makeGrad(sc, 0, 0, 0, hz, [[0, '#02040d'], [.55, '#07142b'], [1, '#0e2440']]);
+      sc.fillRect(0, 0, W, hz);
+      sc.save(); sc.translate(W * .52, hz * .32); sc.rotate(-.42); sc.scale(1, .26);
+      const mw = sc.createRadialGradient(0, 0, 0, 0, 0, W * .65);
+      mw.addColorStop(0, 'rgba(120,155,220,.08)'); mw.addColorStop(.5, 'rgba(80,115,180,.035)'); mw.addColorStop(1, 'rgba(0,0,0,0)');
+      sc.fillStyle = mw; sc.beginPath(); sc.arc(0, 0, W * .65, 0, 6.283); sc.fill();
+      sc.restore();
 
-  function sea() {
-    const hz = Math.round(H * .6), mx = W * .7, my = H * .22, mr = Math.max(12, Math.min(W, H) * .05), [base, b] = lay(W, H);
-    b.fillStyle = grad(b, 0, hz, [[0, '#06102c'], [.5, '#15225a'], [.85, '#34407a'], [1, '#5a4e88']]); b.fillRect(0, 0, W, hz);
-    let g = b.createRadialGradient(mx, my, 0, mx, my, mr * 7); g.addColorStop(0, 'rgba(220,225,255,.32)'); g.addColorStop(1, 'rgba(210,215,255,0)'); b.fillStyle = g; b.fillRect(0, 0, W, hz);
-    g = b.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); g.addColorStop(0, '#fffdf0'); g.addColorStop(1, '#e6e1c8'); b.fillStyle = g; b.beginPath(); b.arc(mx, my, mr, 0, 7); b.fill();
-    b.fillStyle = 'rgba(120,110,90,.12)'; [[-.3, -.1, .22], [.25, .2, .16], [.1, -.35, .1]].forEach(([x, y, r]) => { b.beginPath(); b.arc(mx + x * mr, my + y * mr, r * mr, 0, 7); b.fill(); });
-    const isle = (x0, x1, h, col) => { b.fillStyle = col; b.beginPath(); b.moveTo(x0, hz); for (let x = x0; x <= x1; x += 3) { const k = (x - x0) / (x1 - x0); b.lineTo(x, hz - h * Math.sin(k * Math.PI) * (.8 + .2 * Math.sin(k * 17))); } b.lineTo(x1, hz); b.fill(); };
-    isle(-W * .05, W * .38, H * .07, '#0b1133'); isle(W * .1, W * .26, H * .035, '#080d28'); isle(W * .8, W * 1.02, H * .03, '#0b1133');
-    const lx = W * .9, ly = hz - H * .03; b.fillStyle = '#080d28'; b.fillRect(lx - 2, ly - H * .05, 4, H * .05);
-    b.fillStyle = grad(b, hz, H, [[0, '#22306e'], [.4, '#101a48'], [1, '#050a24']]); b.fillRect(0, hz, W, H - hz);
-    g = b.createLinearGradient(mx - W * .12, 0, mx + W * .12, 0); g.addColorStop(0, 'rgba(255,240,200,0)'); g.addColorStop(.5, 'rgba(255,240,200,.07)'); g.addColorStop(1, 'rgba(255,240,200,0)'); b.fillStyle = g; b.fillRect(mx - W * .12, hz, W * .24, H - hz);
-    const n = phone() ? .6 : 1, stars = makeStars(90 * n, hz * .8), clouds = makeClouds(4, .06, .38, .07);
-    const glints = Array.from({ length: 170 * n }, () => { const d = Math.random() ** 1.3; return { d, y: hz + 2 + d * (H - hz - 2), u: R(-1, 1), f: R(1, 3), o: R(0, 6) }; });
-    const waves = Array.from({ length: 60 * n }, () => { const d = Math.random(); return { d, y: hz + 3 + d * (H - hz), x: Math.random() * W, l: (8 + d * 50) * W / 900, v: R(4, 12) * W / 900 }; });
-    const boat = { x: -.1, v: 1 / 110 };
-    return (c, t, dt) => {
-      c.drawImage(base, 0, 0); drawStars(c, stars, t); drawClouds(c, clouds, dt, '150,160,215');
-      /* lighthouse: a turning beam and a blinking lamp */
-      const a = Math.cos(t * .9), ly2 = ly - H * .05; if (Math.abs(a) > .2) { c.globalCompositeOperation = 'lighter'; const dir = a > 0 ? -1 : 1, len = W * .35 * Math.abs(a); g = c.createLinearGradient(lx, 0, lx + dir * len, 0); g.addColorStop(0, `rgba(255,235,170,${.18 * Math.abs(a)})`); g.addColorStop(1, 'rgba(255,235,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(lx, ly2); c.lineTo(lx + dir * len, ly2 - H * .03); c.lineTo(lx + dir * len, ly2 + H * .02); c.fill(); c.globalCompositeOperation = 'source-over'; }
-      c.fillStyle = `rgba(255,235,170,${.5 + .5 * Math.abs(a)})`; c.fillRect(lx - 1.5, ly2 - 2, 3, 3);
-      c.lineWidth = 1; for (const w of waves) { w.x += w.v * dt; if (w.x > W + w.l) w.x = -w.l; c.strokeStyle = `rgba(150,175,240,${.05 + .1 * w.d})`; c.beginPath(); c.moveTo(w.x, w.y); c.lineTo(w.x + w.l, w.y); c.stroke(); }
-      /* the moon path: short bright dashes that come and go, wider nearer the shore */
-      c.globalCompositeOperation = 'lighter';
-      for (const q of glints) { const al = Math.sin(t * q.f + q.o); if (al < .1) continue; const sp = W * (.015 + .13 * q.d), x = mx + q.u * sp + Math.sin(t * .6 + q.o) * sp * .12; c.fillStyle = `rgba(255,240,205,${al * (.9 - Math.abs(q.u) * .5)})`; c.fillRect(x, q.y, 2 + q.d * 12, 1 + q.d * 1.2); }
+      stars = makeStars(Math.round(W * hz / 1100), W, hz * .88, 17);
+      clouds = [
+        { img: makeCloudSprite(Math.round(W * .42), Math.round(hz * .16), '95,125,170', '20,32,62', 11), x: W * .15, y: hz * .18, v: W * .003 },
+        { img: makeCloudSprite(Math.round(W * .36), Math.round(hz * .14), '95,125,170', '20,32,62', 23), x: W * .62, y: hz * .28, v: W * .0022 }
+      ];
+
+      // Far hazy alpine peaks
+      [landFar] = mkCanvas(W, hz);
+      const lf = landFar.getContext('2d');
+      paintRidge(lf, hz - H * .03, H * .22, Math.max(4, W / 110), [[0, '#223352'], [1, '#0e1930']], .32, 3.1);
+      // Valley mist between far and near ridges
+      lf.fillStyle = makeGrad(lf, 0, hz * .65, 0, hz, [[0, 'rgba(20,42,72,0)'], [1, 'rgba(24,52,82,.34)']]);
+      lf.fillRect(0, hz * .65, W, hz * .35);
+
+      // Near dark shore ridge + irregular pine treeline + tiny remote cabin light for scale
+      [landNear] = mkCanvas(W, hz);
+      const ln = landNear.getContext('2d');
+      paintRidge(ln, hz + 1, H * .11, Math.max(4, W / 120), [[0, '#0f192d'], [1, '#050913']], .14, 8.7);
+      const rng = makeRng(55);
+      ln.fillStyle = '#040710';
+      for (let x = 0; x < W; x += Math.max(3, W / 140)) {
+        const edge = Math.abs(x / W - .5);
+        if (edge < .18 && rng() < .65) continue; // open central fjord view
+        if (rng() < .32) continue; // natural treeline gaps
+        const th = H * (.016 + rng() * .032) * (.6 + edge);
+        const tw = th * (.36 + rng() * .16);
+        const baseY = hz - 1;
+        ln.beginPath(); ln.moveTo(x, baseY - th); ln.lineTo(x - tw, baseY + 2); ln.lineTo(x + tw, baseY + 2); ln.closePath(); ln.fill();
+      }
+      // Tiny cabin on far shore (left-of-center) for epic mountain scale
+      const cx0 = Math.round(W * .26), cy0 = hz - 3;
+      ln.fillStyle = '#060a14';
+      ln.fillRect(cx0 - 4, cy0 - 4, 8, 5);
+      ln.beginPath(); ln.moveTo(cx0 - 5, cy0 - 4); ln.lineTo(cx0, cy0 - 8); ln.lineTo(cx0 + 5, cy0 - 4); ln.closePath(); ln.fill();
+      ln.fillStyle = 'rgba(255,195,110,.92)';
+      ln.fillRect(cx0 - 1, cy0 - 2.5, 2.2, 2);
+
+      glowSpr = makeGlowSprite(64, 'rgba(255,205,130,.55)', 'rgba(255,170,90,.16)', 'rgba(255,150,70,0)');
+      film = makeFilmOverlay(W, H, .36, 7);
+    }
+
+    function drawAuroraRibbon(t, base, height, speed, seed, lowCol, highCol, alpha) {
+      const aw = abuf.width, ah = abuf.height;
+      // Monotonic x-columns (zero overlapping vertical seams) + smooth folded height & intensity waves
+      for (let x = 0; x < aw; x += 2) {
+        const u = x / aw;
+        const fold = Math.sin(u * 5.4 + t * speed + seed) * .5 + Math.cos(u * 11.2 - t * speed * 1.45 + seed * 1.7) * .32 + Math.sin(u * 2.3 + t * speed * .4) * .18;
+        const yBot = base - height * (.26 * fold + .12 * Math.sin(u * 8.1 - t * speed * .9));
+        // Where the curtain folds nearly edge-on (slope steepens), brightness swells naturally
+        const dFold = Math.cos(u * 5.4 + t * speed + seed) * 2.7 - Math.sin(u * 11.2 - t * speed * 1.45 + seed * 1.7) * 3.5;
+        const foldGlow = clamp(.6 + Math.abs(dFold) * .28, .6, 1.85);
+        const shimmer = .45 + .55 * fbm1(u * 14 + t * speed * 1.5, seed + 4);
+        const rayTex = .76 + .24 * fbm1(u * 48 + Math.sin(u * 6 + t * .4) * 2.5, seed + 13);
+        const edgeFade = Math.pow(Math.sin(u * Math.PI), .75);
+        const a = clamp(alpha * foldGlow * shimmer * rayTex * edgeFade, 0, .62);
+        if (a < .015) continue;
+        const rayH = height * (.48 + .42 * fbm1(u * 9 - t * speed * .8, seed + 8));
+        const top = Math.max(0, yBot - rayH);
+        const g = ac.createLinearGradient(0, top, 0, yBot + 5);
+        g.addColorStop(0, `rgba(${highCol},0)`);
+        g.addColorStop(.42, `rgba(${highCol},${a * .45})`);
+        g.addColorStop(.82, `rgba(${lowCol},${a})`);
+        g.addColorStop(.95, `rgba(${lowCol},${a * .9})`);
+        g.addColorStop(1, `rgba(${lowCol},0)`);
+        ac.fillStyle = g;
+        ac.fillRect(x, top, 2, yBot + 5 - top);
+      }
+    }
+
+    function frame(now) {
+      raf = 0; if (!on) return;
+      const fps = phone() ? 24 : 30;
+      if (now - last < 1000 / fps - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
+      const dt = Math.min(.08, (now - (last || now)) / 1000); last = now;
+      const t = (now - t0) / 1000, c = cx;
+
       c.globalCompositeOperation = 'source-over';
-      /* a sailboat drifts across, bobbing, with its reflection */
-      boat.x += boat.v * dt; if (boat.x > 1.1) boat.x = -.1; const bx = boat.x * W, by = hz + (H - hz) * .18 + Math.sin(t * 1.3) * 1.5, s = Math.max(.6, W / 900), tilt = Math.sin(t * 1.1) * .04;
-      for (const flip of [1, -1]) { c.save(); c.translate(bx, by); c.scale(s, flip * s); c.rotate(tilt * flip); c.globalAlpha = flip > 0 ? 1 : .25; c.fillStyle = '#060a20';
-        c.beginPath(); c.moveTo(-22, 0); c.lineTo(22, 0); c.lineTo(15, 7); c.lineTo(-15, 7); c.fill(); c.fillRect(-1, -46, 2, 46);
-        c.beginPath(); c.moveTo(2, -44); c.lineTo(2, -3); c.lineTo(22, -3); c.fill(); c.beginPath(); c.moveTo(-2, -38); c.lineTo(-2, -3); c.lineTo(-17, -3); c.fill(); c.restore(); }
+      c.drawImage(sky, 0, 0);
+      drawStars(c, stars, t);
+
+      // Aurora on half-res buffer with smooth soft blur, composited cleanly onto sky
+      ac.clearRect(0, 0, abuf.width, abuf.height);
+      ac.globalCompositeOperation = 'source-over';
+      const aCol = hueAt(now), bCol = hueAt(now + 11000), vCol = [165, 105, 245];
+      drawAuroraRibbon(t, abuf.height * .76, abuf.height * .66, .14, 0, aCol.join(','), vCol.join(','), .52);
+      ac.globalCompositeOperation = 'lighter';
+      drawAuroraRibbon(t, abuf.height * .64, abuf.height * .56, .18, 2.3, bCol.join(','), aCol.join(','), .36);
+      drawAuroraRibbon(t, abuf.height * .84, abuf.height * .44, .11, 4.7, aCol.join(','), bCol.join(','), .26);
+
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      if ('filter' in c) c.filter = 'blur(3px)';
+      c.drawImage(abuf, 0, 0, W, hz);
+      c.restore();
+
+      // Soft sky horizon glow behind mountains (starts from 0 opacity at top so there is zero seam)
+      c.fillStyle = makeGrad(c, 0, hz * .2, 0, hz, [[0, 'rgba(0,0,0,0)'], [.55, `rgba(${aCol.join(',')},.06)`], [1, `rgba(${aCol.join(',')},.22)`]]);
+      c.fillRect(0, hz * .2, W, hz * .8);
+
+      // Wispy dark clouds drifting slowly across the stars & aurora
+      c.globalCompositeOperation = 'source-over';
+      for (const cl of clouds) {
+        cl.x += cl.v * dt; if (cl.x > W + 10) cl.x = -cl.img.width - 10;
+        c.globalAlpha = .52; c.drawImage(cl.img, cl.x, cl.y);
+      }
       c.globalAlpha = 1;
-    };
-  }
 
-  function city() {
-    const hz = Math.round(H * .9), [base, b] = lay(W, H), [win, w] = lay(W, H), cell = Math.max(2, Math.round(W / 260)), lamps = [], wins = [], beacons = [];
-    b.fillStyle = grad(b, 0, hz, [[0, '#06071f'], [.35, '#1a1650'], [.6, '#4a2470'], [.8, '#93437c'], [1, '#c2607a']]); b.fillRect(0, 0, W, hz);
-    const cx0 = W * .16, cy0 = H * .15, cr = Math.max(8, Math.min(W, H) * .03); b.fillStyle = '#fff5dc'; b.beginPath(); b.arc(cx0, cy0, cr, 0, 7); b.fill(); b.fillStyle = '#0a0a24'; b.beginPath(); b.arc(cx0 + cr * .45, cy0 - cr * .2, cr * .9, 0, 7); b.fill();
-    const COL = ['#ffd98a', '#ffe7b5', '#a8dcff', '#ffb57e', '#ffd0f0'];
-    [[.3, .5, '#2c2763', 0], [.28, .62, '#1a1543', .3], [.16, .46, '#0b0a22', .42]].forEach(([h0, h1, col, lit], li) => {
-      let x = -R(0, W * .03); while (x < W) { const bw = W * R(.035, .08) * (li === 2 ? 1.4 : 1), bh = H * R(h0, h1), top = hz - bh; b.fillStyle = col; b.fillRect(x, top, bw, bh);
-        if (li && Math.random() < .5) { b.fillRect(x + bw * .3, top - H * .02, bw * .4, H * .02); }
-        if (bh > H * (h1 - .06)) { b.fillRect(x + bw / 2 - 1, top - H * .05, 2, H * .05); beacons.push({ x: x + bw / 2, y: top - H * .05, o: R(0, 6) }); }
-        if (lit) for (let y = top + cell * 2; y < hz - cell * 2; y += cell * 2.4) for (let wx = x + cell; wx < x + bw - cell * 1.5; wx += cell * 2) wins.push({ x: wx, y, on: Math.random() < lit, c: COL[Math.random() * COL.length | 0] });
-        x += bw + (li === 2 ? R(0, W * .015) : 0); } });
-    b.fillStyle = '#05040f'; b.fillRect(0, hz, W, H - hz); b.fillStyle = '#0c0a1e'; b.fillRect(0, hz - H * .045, W, H * .012);
-    let g = b.createLinearGradient(0, hz - H * .35, 0, H); g.addColorStop(0, 'rgba(255,120,170,0)'); g.addColorStop(1, 'rgba(255,140,120,.18)'); b.fillStyle = g; b.fillRect(0, hz - H * .35, W, H * .45);
-    const paint = q => { w.clearRect(q.x, q.y, cell, cell * 1.4); if (q.on) { w.fillStyle = q.c; w.globalAlpha = .85; w.fillRect(q.x, q.y, cell, cell * 1.4); w.globalAlpha = 1; } };
-    wins.forEach(paint);
-    const n = phone() ? .6 : 1, stars = makeStars(45 * n, H * .4), clouds = makeClouds(3, .05, .3, .06);
-    const lights = [{ x: W * .3, o: 0 }, { x: W * .72, o: 2.4 }], train = { x: -1, at: 3 }, plane = { x: -1, at: 6, y: 0 };
-    return (c, t, dt) => {
-      c.drawImage(base, 0, 0); drawStars(c, stars, t);
+      // Occasional slow shooting star
+      if (!shoot && !still() && Math.random() < .0035) shoot = { x: W * R(.3, .88), y: hz * R(.06, .28), life: 0 };
+      if (shoot) {
+        const p = shoot.life / 42, sx = shoot.x - p * W * .22, sy = shoot.y + p * hz * .16;
+        c.strokeStyle = makeGrad(c, sx, sy, sx + W * .055, sy - hz * .04, [[0, `rgba(255,255,255,${.85 * (1 - p)})`], [1, 'rgba(255,255,255,0)']]);
+        c.lineWidth = 1.3; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + W * .055, sy - hz * .04); c.stroke();
+        if (++shoot.life > 42) shoot = null;
+      }
+
+      // Far mountains + subtle aurora rim tint + near dark shoreline + cabin glow
+      c.drawImage(landFar, 0, 0);
+      c.drawImage(landNear, 0, 0);
       c.globalCompositeOperation = 'lighter';
-      for (const l of lights) { const a = Math.sin(t * .25 + l.o) * .5, len = H * 1.1, sp = .05; c.save(); c.translate(l.x, hz); c.rotate(a); g = c.createLinearGradient(0, 0, 0, -len); g.addColorStop(0, 'rgba(200,200,255,.12)'); g.addColorStop(1, 'rgba(200,200,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-3, 0); c.lineTo(-len * sp, -len); c.lineTo(len * sp, -len); c.lineTo(3, 0); c.fill(); c.restore(); }
+      c.drawImage(glowSpr, W * .26 - 10, hz - 12, 20, 20);
       c.globalCompositeOperation = 'source-over';
-      drawClouds(c, clouds, dt, '190,160,230');
-      /* windows switch on and off now and then */
-      if (Math.random() < dt * 6) { const q = wins[Math.random() * wins.length | 0]; if (q) { q.on = !q.on; paint(q); } }
-      c.drawImage(win, 0, 0);
-      for (const k of beacons) { const a = Math.max(0, Math.sin(t * 2.2 + k.o)); if (a < .05) continue; g = c.createRadialGradient(k.x, k.y, 0, k.x, k.y, 6); g.addColorStop(0, `rgba(255,60,70,${a})`); g.addColorStop(1, 'rgba(255,60,70,0)'); c.fillStyle = g; c.fillRect(k.x - 6, k.y - 6, 12, 12); }
-      /* a plane crosses the sky now and then, blinking */
-      if (plane.x < 0 && t > plane.at) { plane.x = 0; plane.y = H * R(.08, .26); } if (plane.x >= 0) { plane.x += W * .03 * dt; const px = plane.x, py = plane.y - plane.x * .02; c.fillStyle = `rgba(255,255,255,${Math.sin(t * 6) > .6 ? 1 : .25})`; c.fillRect(px, py, 2, 2); c.fillStyle = 'rgba(255,80,80,.8)'; c.fillRect(px - 4, py + 1, 1.5, 1.5); if (px > W + 10) { plane.x = -1; plane.at = t + R(12, 30); } }
-      /* the train on its bridge, lit windows */
-      if (train.x < 0 && t > train.at) train.x = 0; if (train.x >= 0) { train.x += W * .32 * dt; const len = W * .3, tx = train.x - len, ty = hz - H * .045 - cell * 3.2, th = cell * 3.2; c.fillStyle = '#0c0a1e'; c.fillRect(tx, ty, len, th);
-        c.fillStyle = 'rgba(255,230,170,.9)'; for (let x = tx + cell; x < tx + len - cell * 2; x += cell * 3) if ((x - tx) % (len / 5) > cell * 2) c.fillRect(x, ty + cell * .8, cell * 1.6, cell * 1.2);
-        c.fillStyle = '#fff3c0'; c.fillRect(tx + len - 2, ty + th * .5, 2, 2); if (tx > W) { train.x = -1; train.at = t + R(10, 20); } }
-    };
-  }
 
-  const SC = { tide: sea, city };
-  function size() { const s = phone() ? .55 : .62, w = Math.max(320, Math.round(innerWidth * s)), h = Math.max(240, Math.round(innerHeight * s)); if (w === W && h === H && S) return; W = cv.width = w; H = cv.height = h; S = SC[cur](); }
-  function frame(now) {
-    raf = 0; if (!cur || !S) return;
-    if (now - last < 1000 / (phone() ? 24 : 30) - 2) { raf = requestAnimationFrame(frame); return; }
-    const dt = Math.min(.08, (now - (last || now)) / 1000); last = now; S(cx, now / 1000, dt);
-    if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
-  }
-  function start(k) {
-    if (!cv) { cv = document.createElement('canvas'); cv.id = 'night-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }
-    if (cur !== k) { cur = k; S = null; } if (!cv.isConnected) document.body.prepend(cv); size(); last = 0; if (!raf) raf = requestAnimationFrame(frame);
-  }
-  function stop() { cur = ''; S = null; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); }
-  const sync = () => { const k = root.dataset.pic; root.dataset.scene && SC[k] ? start(k) : stop(); };
-  addEventListener('resize', () => { if (cur) { size(); if (still()) frame(performance.now()); } });
-  document.addEventListener('visibilitychange', () => { if (cur && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
-  if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+      // Glacial lake reflection
+      drawWaterReflect(c, cv, hz, W, H, t, { alpha: .56, rippleAmp: 1.4, lineCol: `${aCol[0]},${aCol[1]},${aCol[2]}` });
+      // Subtle cabin light column on the water
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = 'rgba(255,190,105,.24)';
+      c.fillRect(W * .26 - 1, hz + 3, 2, 10);
+      c.globalCompositeOperation = 'source-over';
+
+      c.drawImage(film, 0, 0);
+      if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+
+    function start() {
+      if (on) return; on = true;
+      if (!cv) { cv = document.createElement('canvas'); cv.id = 'aurora-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }
+      document.body.prepend(cv); t0 = t0 || performance.now(); size(); last = 0; raf = requestAnimationFrame(frame);
+    }
+    function stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); }
+    const sync = () => (root.dataset.pic === 'aurora' && root.dataset.scene ? start() : stop());
+    addEventListener('resize', () => { if (on) { size(); if (still()) frame(performance.now()); } });
+    document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
+    window.auroraScene = { sync };
+    if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+  })();
+
+  /* =========================================================================
+     PART 2: Legacy #scene-fx (flat pictures removed in v766; disabled for live scenes)
+     ========================================================================= */
+  (() => {
+    const want = () => root.dataset.scene && root.dataset.pic && !/^(aurora|hanabi|tide|city)$/.test(root.dataset.pic) && root.dataset.design === 'new' && !still();
+    const sync = () => { if (!want()) document.getElementById('scene-fx')?.remove(); };
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
+    if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+  })();
+
+  /* =========================================================================
+     PART 3: HANABI (#hanabi-scene)
+     ========================================================================= */
+  (() => {
+    let cv = null, cx = null, fx = null, fc = null, landFar = null, landNear = null, rimMask = null, rc = null, film = null, glowSpr = null, smokeSpr = null;
+    let stars = [], boats = [], shells = [], sparks = [], flashes = [], smoke = [], glow = [0, 0, 0];
+    let raf = 0, last = 0, W = 0, H = 0, hz = 0, on = false, next = 0, wind = 4;
+    const COLS = [[255, 118, 168], [115, 200, 255], [255, 212, 125], [178, 138, 255], [118, 248, 192], [255, 148, 86]], GOLD = [255, 204, 132];
+    const pick = () => COLS[(Math.random() * COLS.length) | 0];
+
+    function drawMountainSil(ctx, base, amp, step, col, seed) {
+      ctx.beginPath(); ctx.moveTo(-step, hz + 2);
+      for (let x = -step; x <= W + step; x += step) {
+        const n = fbm1(x / Math.max(100, W * .18), seed);
+        const y = base - amp * (.32 + .48 * Math.abs(Math.sin(x * .007 + seed)) + .38 * n);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W + step, hz + 2); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill();
+    }
+
+    function size() {
+      const [w, h] = fitSize(phone() ? .56 : .60, 300);
+      if (w === W && h === H) return;
+      W = cv.width = fx.width = w; H = cv.height = fx.height = h;
+      hz = Math.round(H * (phone() ? .68 : .72));
+      wind = W * .006;
+
+      stars = makeStars(Math.round(W * hz / 1800), W, hz * .7, 71);
+      glowSpr = makeGlowSprite(64, 'rgba(255,255,255,.9)', 'rgba(255,255,255,.25)', 'rgba(255,255,255,0)');
+      smokeSpr = makeGlowSprite(96, 'rgba(215,220,240,.35)', 'rgba(180,190,220,.14)', 'rgba(120,130,170,0)');
+
+      // Far mountain layer + smooth rim-light mask (dark natural silhouette, only lit slightly by bursts)
+      [landFar] = mkCanvas(W, hz);
+      const lf = landFar.getContext('2d');
+      drawMountainSil(lf, hz - H * .04, H * .19, Math.max(4, W / 110), '#0a0d1b', 2.4);
+      [rimMask, rc] = mkCanvas(W, hz);
+
+      // Near dark mountain ridge + rocky promontory + 5-story Japanese pagoda + crooked pines
+      [landNear] = mkCanvas(W, hz);
+      const ln = landNear.getContext('2d');
+      drawMountainSil(ln, hz + 1, H * .09, Math.max(4, W / 120), '#070912', 6.9);
+
+      // Promontory & Pagoda on the left
+      const px = W * (phone() ? .14 : .11), pw = Math.max(14, W * .032), ph = H * .19;
+      ln.fillStyle = '#04050b';
+      ln.beginPath(); ln.moveTo(0, hz); ln.lineTo(px + pw * 1.9, hz); ln.quadraticCurveTo(px + pw * 1.2, hz - ph * .14, 0, hz - ph * .18); ln.closePath(); ln.fill();
+      for (let i = 0; i < 5; i++) {
+        const y = hz - ph * (i + 1) / 5.4, tw = pw * (1.28 - i * .16);
+        ln.fillStyle = '#04050b';
+        ln.fillRect(px - tw * .34, y, tw * .68, ph / 5.3 + 1);
+        // Upturned pagoda eaves
+        ln.beginPath();
+        ln.moveTo(px - tw * .82, y + 1);
+        ln.quadraticCurveTo(px, y + 3, px + tw * .82, y + 1);
+        ln.lineTo(px + tw * .46, y - ph * .036);
+        ln.lineTo(px - tw * .46, y - ph * .036);
+        ln.closePath(); ln.fill();
+        // Warm paper lantern glow inside tiers
+        ln.fillStyle = i < 3 ? 'rgba(255,180,95,.75)' : 'rgba(255,165,80,.45)';
+        ln.fillRect(px - 1.2, y + ph * .045, 2.4, 2.2);
+      }
+      // Spire (sorin)
+      ln.fillStyle = '#04050b';
+      ln.fillRect(px - .8, hz - ph * 1.10, 1.6, ph * .22);
+      // Crooked pine silhouettes near pagoda
+      const rng = makeRng(33);
+      for (let t = 0; t < 4; t++) {
+        const tx = px + pw * (.95 + t * .42), ty = hz - ph * .08;
+        ln.fillStyle = '#04050b';
+        ln.beginPath(); ln.ellipse(tx, ty - ph * (.09 + rng() * .05), pw * .36, ph * .05, -.2, 0, 6.283); ln.fill();
+        ln.fillRect(tx - 1, ty - ph * .09, 2, ph * .1);
+      }
+
+      // Tiny festival boats & shoreline lanterns for human scale
+      boats = [
+        { x: W * .34, y: hz + 3, vx: W * .0025, col: '255,195,115' },
+        { x: W * .62, y: hz + 5, vx: -W * .002, col: '255,175,110' },
+        { x: W * .78, y: hz + 2, vx: W * .0016, col: '255,210,145' }
+      ];
+      film = makeFilmOverlay(W, H, .38, 7);
+    }
+
+    function burst(s, now) {
+      const n = phone() ? .6 : 1, a = s.col, big = W * .00085 * R(.82, 1.26);
+      const add = (k, sp, life, col, drag, grav, x = s.x, y = s.y) => {
+        const cnt = Math.round(k * n);
+        for (let i = 0; i < cnt; i++) {
+          const ang = (i / cnt) * 6.283 + R(-.04, .04);
+          // 3D sphere depth factor: some stars burst toward/away from camera
+          const z = Math.sin(R(0, Math.PI));
+          const v = sp * z * R(.88, 1.06);
+          sparks.push({ x, y, px: x, py: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: life * R(.85, 1.15), age: 0, col, drag, grav, tw: Math.random() < .35, sz: .8 + z * .9 });
+        }
+      };
+      if (s.kind === 'peony') add(130, big * 215, 1.7, a, .968, 34);
+      if (s.kind === 'chrys') add(160, big * 235, 2.35, GOLD, .965, 42);
+      if (s.kind === 'willow') add(110, big * 185, 3.3, GOLD, .952, 54);
+      if (s.kind === 'split') {
+        add(130, big * 220, 1.9, GOLD, .968, 36);
+        for (let i = 0; i < 6; i++) {
+          const t = (i / 6) * 6.283, r = W * .055;
+          shells.push({ kind: 'small', x: s.x + Math.cos(t) * r, y: s.y + Math.sin(t) * r, px: s.x, py: s.y, at: now + 420 + i * 55, col: pick(), up: false });
+        }
+      }
+      if (s.kind === 'small') add(50, big * 92, 1.25, s.col, .962, 26);
+
+      const w = s.kind === 'small' ? .28 : 1;
+      const bCol = (s.kind === 'peony' || s.kind === 'small') ? a : GOLD;
+      flashes.push({ x: s.x, y: s.y, col: bCol, a: w, r: W * (s.kind === 'small' ? .07 : .24) });
+      glow = glow.map((g, i) => Math.min(1.5, g + (bCol[i] / 255) * w));
+      if (s.kind !== 'small') {
+        for (let k = 0; k < 3; k++) {
+          smoke.push({ x: s.x + R(-W * .03, W * .03), y: s.y + R(-H * .02, H * .02), r: W * R(.05, .09), life: R(5, 8), age: 0, lit: bCol });
+        }
+      }
+    }
+
+    function launch(now) {
+      const kinds = ['peony', 'peony', 'chrys', 'split', 'willow'], kind = kinds[(Math.random() * kinds.length) | 0];
+      const sx = W * R(.22, .86);
+      shells.push({ kind, x: sx, y: hz, px: sx, py: hz, trail: [], vx: R(-W * .025, W * .025), ty: H * R(.14, .38), col: pick(), up: true, at: now });
+    }
+
+    function step(now, dt) {
+      if (now > next && sparks.length < (phone() ? 650 : 1400)) {
+        launch(now);
+        if (Math.random() < .55) launch(now);
+        next = now + R(500, 1300);
+      }
+      fc.globalCompositeOperation = 'destination-out';
+      fc.fillStyle = 'rgba(0,0,0,.22)';
+      fc.fillRect(0, 0, W, H);
+      fc.globalCompositeOperation = 'lighter';
+
+      shells = shells.filter(s => {
+        if (s.up) {
+          s.trail.push([s.x, s.y]);
+          if (s.trail.length > 5) s.trail.shift();
+          s.x += s.vx * dt;
+          s.y -= (s.y - s.ty) * 2.4 * dt + H * .14 * dt;
+          // Short fading incandescent tail
+          for (let i = 1; i < s.trail.length; i++) {
+            const k = i / s.trail.length;
+            fc.strokeStyle = `rgba(255,215,155,${k * k * .55})`;
+            fc.lineWidth = .5 + k * .5;
+            fc.beginPath(); fc.moveTo(s.trail[i - 1][0], s.trail[i - 1][1]); fc.lineTo(s.trail[i][0], s.trail[i][1]); fc.stroke();
+          }
+          fc.fillStyle = 'rgba(255,245,220,.95)';
+          fc.fillRect(s.x - .8, s.y - .8, 1.8, 1.8);
+          if (s.y - s.ty < 4) { burst(s, now); return false; }
+          return true;
+        }
+        if (now >= s.at) { burst(s, now); return false; }
+        return true;
+      });
+
+      const dragScale = Math.pow(60 * dt, 1);
+      sparks = sparks.filter(p => {
+        p.age += dt; if (p.age > p.life) return false;
+        p.px = p.x; p.py = p.y;
+        const d = Math.pow(p.drag, dragScale);
+        p.vx = p.vx * d + wind * dt * .35;
+        p.vy = p.vy * d + p.grav * dt * (W / 900);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        const k = 1 - p.age / p.life;
+        const tw = p.tw ? (.45 + .55 * Math.sin(p.age * 38)) : 1;
+        const a = clamp(k * k * tw, 0, 1);
+        // Continuous glowing trail + hot core
+        fc.strokeStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${a * .85})`;
+        fc.lineWidth = Math.max(.8, p.sz * k * 1.4);
+        fc.beginPath(); fc.moveTo(p.px, p.py); fc.lineTo(p.x, p.y); fc.stroke();
+        if (k > .35) {
+          fc.fillStyle = `rgba(255,250,240,${a * .75})`;
+          fc.fillRect(p.x - .6, p.y - .6, 1.3, 1.3);
+        }
+        return true;
+      });
+
+      glow = glow.map(g => g * Math.pow(.22, dt));
+      smoke = smoke.filter(m => { m.age += dt; m.x += wind * dt; m.r += W * .004 * dt; return m.age < m.life; });
+    }
+
+    function frame(now) {
+      raf = 0; if (!on) return;
+      if (now - last < 1000 / (phone() ? 24 : 30) - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
+      const dt = Math.min(.07, (now - (last || now)) / 1000); last = now;
+      step(now, dt);
+
+      const c = cx, gl = glow.map(v => Math.round(Math.min(1, v) * 255)), gs = Math.min(1, (glow[0] + glow[1] + glow[2]) / 3);
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = makeGrad(c, 0, 0, 0, hz, [[0, '#020309'], [.65, '#070a1b'], [1, `rgb(${12 + (gl[0] * .09) | 0},${14 + (gl[1] * .07) | 0},${30 + (gl[2] * .09) | 0})`]]);
+      c.fillRect(0, 0, W, hz);
+      drawStars(c, stars, now / 1000);
+
+      // Smoke clouds illuminated by current sky glow & recent flash
+      c.globalCompositeOperation = 'lighter';
+      for (const m of smoke) {
+        const k = 1 - m.age / m.life;
+        c.globalAlpha = k * (.06 + gs * .16);
+        c.drawImage(smokeSpr, m.x - m.r, m.y - m.r, m.r * 2, m.r * 2);
+      }
+      c.globalAlpha = 1;
+
+      flashes = flashes.filter(q => {
+        q.a *= Math.pow(.18, dt); if (q.a < .02) return false;
+        const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r);
+        g.addColorStop(0, `rgba(${q.col},${q.a * .34})`); g.addColorStop(1, `rgba(${q.col},0)`);
+        c.fillStyle = g; c.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
+        return true;
+      });
+
+      // Far mountain with subtle top-rim burst wash (no pale gray block)
+      c.globalCompositeOperation = 'source-over';
+      c.drawImage(landFar, 0, 0);
+      if (gs > .04) {
+        rc.globalCompositeOperation = 'source-over'; rc.clearRect(0, 0, W, hz);
+        rc.drawImage(landFar, 0, 0);
+        rc.globalCompositeOperation = 'source-in';
+        rc.fillStyle = makeGrad(rc, 0, hz * .72, 0, hz * .92, [[0, `rgba(${gl[0]},${gl[1]},${gl[2]},${gs * .20})`], [1, 'rgba(0,0,0,0)']]);
+        rc.fillRect(0, 0, W, hz);
+        c.globalCompositeOperation = 'lighter'; c.drawImage(rimMask, 0, 0);
+      }
+
+      // Sparks, near mountain & pagoda silhouette
+      c.globalCompositeOperation = 'lighter';
+      c.drawImage(fx, 0, 0);
+      c.globalCompositeOperation = 'source-over';
+      c.drawImage(landNear, 0, 0);
+
+      // Tiny glowing pagoda lantern halo
+      const px = W * (phone() ? .14 : .11);
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = .45;
+      c.drawImage(glowSpr, px - 14, hz - H * .13, 28, 28);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = 'source-over';
+
+      // Lake reflection + drifting tiny festival lantern boats
+      drawWaterReflect(c, cv, hz, W, H, now / 1000, { alpha: .52, rippleAmp: 1.8, lineCol: `${Math.max(120, gl[0])},${Math.max(130, gl[1])},${Math.max(170, gl[2])}` });
+      for (const b of boats) {
+        b.x += b.vx * dt; if (b.x > W + 15) b.x = -15; if (b.x < -15) b.x = W + 15;
+        c.fillStyle = '#04060d'; c.fillRect(b.x - 4, b.y, 8, 1.8);
+        c.fillStyle = `rgba(${b.col},.9)`; c.fillRect(b.x - 1, b.y - 1.5, 2, 1.6);
+        c.fillStyle = `rgba(${b.col},.28)`; c.fillRect(b.x - 1, b.y + 3, 2, 6);
+      }
+
+      c.drawImage(film, 0, 0);
+      if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+
+    function start() {
+      if (on) return; on = true;
+      if (!cv) { cv = document.createElement('canvas'); cv.id = 'hanabi-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); fx = document.createElement('canvas'); fc = fx.getContext('2d'); }
+      document.body.prepend(cv); size(); last = 0; next = 0;
+      const tNow = performance.now();
+      // Pre-warm bursts so fireworks & lit smoke appear immediately on first frame
+      launch(tNow - 1200);
+      for (let i = 0; i < 36; i++) step(tNow - (35 - i) * 35, .035);
+      if (still()) frame(tNow); else raf = requestAnimationFrame(frame);
+    }
+    function stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); shells = []; sparks = []; smoke = []; flashes = []; }
+    const sync = () => (root.dataset.pic === 'hanabi' && root.dataset.scene ? start() : stop());
+    addEventListener('resize', () => { if (on) { size(); if (still()) frame(performance.now()); } });
+    document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
+    if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+  })();
+
+  /* =========================================================================
+     PART 4: SEA (tide) & CITY (city) (#night-scene)
+     ========================================================================= */
+  (() => {
+    let cv = null, cx = null, raf = 0, last = 0, W = 0, H = 0, cur = '', S = null;
+
+    function sea() {
+      const hz = Math.round(H * (phone() ? .56 : .60));
+      const mx = W * (phone() ? .74 : .76), my = H * (phone() ? .23 : .22);
+      const mr = Math.max(15, Math.min(W, H) * .048);
+      const [base, b] = mkCanvas(W, H);
+
+      // Night sky brightening toward the moon's azimuth
+      b.fillStyle = makeGrad(b, 0, 0, 0, hz, [[0, '#040a1d'], [.45, '#0e1b46'], [.82, '#222e62'], [1, '#3b3c6c']]);
+      b.fillRect(0, 0, W, hz);
+      const skyScatter = b.createRadialGradient(mx, my, mr, mx, my, Math.max(W, H) * .65);
+      skyScatter.addColorStop(0, 'rgba(180,195,245,.22)'); skyScatter.addColorStop(.4, 'rgba(95,115,180,.07)'); skyScatter.addColorStop(1, 'rgba(0,0,0,0)');
+      b.fillStyle = skyScatter; b.fillRect(0, 0, W, hz);
+
+      // Moon corona + crisp lunar disc with natural Maria
+      const halo = b.createRadialGradient(mx, my, mr * .8, mx, my, mr * 5.2);
+      halo.addColorStop(0, 'rgba(255,250,232,.46)'); halo.addColorStop(.25, 'rgba(210,220,255,.16)'); halo.addColorStop(1, 'rgba(180,200,255,0)');
+      b.fillStyle = halo; b.fillRect(0, 0, W, hz);
+
+      b.save();
+      b.beginPath(); b.arc(mx, my, mr, 0, 6.283); b.clip();
+      const mg = b.createRadialGradient(mx - mr * .25, my - mr * .25, mr * .1, mx, my, mr);
+      mg.addColorStop(0, '#fffdf2'); mg.addColorStop(.78, '#ece6cf'); mg.addColorStop(1, '#c8c1a8');
+      b.fillStyle = mg; b.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+      // Soft mottled lunar Maria (radial falloffs instead of cartoon oval spots)
+      const mrng = makeRng(77);
+      for (let i = 0; i < 26; i++) {
+        const ang = mrng() * 6.283, dist = mrng() * mr * .68;
+        const cxm = mx + Math.cos(ang) * dist, cym = my + Math.sin(ang) * dist, cr = mr * (.14 + mrng() * .28);
+        const cg = b.createRadialGradient(cxm, cym, 0, cxm, cym, cr);
+        cg.addColorStop(0, `rgba(110,105,94,${.035 + mrng() * .04})`);
+        cg.addColorStop(1, 'rgba(110,105,94,0)');
+        b.fillStyle = cg; b.beginPath(); b.arc(cxm, cym, cr, 0, 6.283); b.fill();
+      }
+      b.restore();
+
+      // Craggy asymmetric distant island (left) & rocky lighthouse headland (right)
+      const island = (x0, x1, h, col, seed, skew = .5) => {
+        b.fillStyle = col; b.beginPath(); b.moveTo(x0, hz + 1);
+        for (let x = x0; x <= x1; x += 3) {
+          const k = (x - x0) / (x1 - x0);
+          const arch = Math.pow(Math.sin(k * Math.PI), .75) * (1 + (k - .5) * skew);
+          const crag = .45 + .55 * fbm1(k * 9, seed) + Math.abs(fbm1(k * 18, seed + 5) - .5) * .35;
+          b.lineTo(x, hz - h * clamp(arch * crag, 0, 1.3));
+        }
+        b.lineTo(x1, hz + 1); b.closePath(); b.fill();
+      };
+      island(-W * .04, W * .35, H * .072, '#0b1334', 4.1, -.65);
+      island(W * .76, W * 1.05, H * .042, '#070c22', 9.2, .75);
+
+      // Tapered lighthouse on the right headland, moonlit on left edge, dark on right
+      const lx = Math.round(W * .89), ly = hz - H * .026, lh = H * .058;
+      b.fillStyle = makeGrad(b, lx - 4, 0, lx + 4, 0, [[0, '#3a4668'], [.45, '#171e38'], [1, '#070a18']]);
+      b.beginPath(); b.moveTo(lx - 3.5, ly); b.lineTo(lx - 2, ly - lh); b.lineTo(lx + 2, ly - lh); b.lineTo(lx + 3.5, ly); b.closePath(); b.fill();
+      b.fillStyle = '#070a18';
+      b.fillRect(lx - 3.2, ly - lh - 2, 6.4, 2); // gallery
+      b.fillRect(lx - 2, ly - lh - 5, 4, 3); // lantern roof
+
+      // Ocean gradient + soft misty horizon seam
+      b.fillStyle = makeGrad(b, 0, hz, 0, H, [[0, '#1e2c62'], [.35, '#0e1740'], [1, '#030616']]);
+      b.fillRect(0, hz, W, H - hz);
+      b.fillStyle = makeGrad(b, 0, hz - H * .03, 0, hz + H * .04, [[0, 'rgba(130,150,210,0)'], [.5, 'rgba(130,150,210,.12)'], [1, 'rgba(130,150,210,0)']]);
+      b.fillRect(0, hz - H * .03, W, H * .07);
+
+      // Subtle coastal surf foam near headland rocks
+      b.fillStyle = 'rgba(195,215,255,.16)';
+      b.fillRect(W * .79, hz, W * .21, 1.2);
+
+      const n = phone() ? .65 : 1;
+      const stars = makeStars(Math.round(95 * n), W, hz * .82, 101, mx, my, mr * 4.5);
+      const clouds = [
+        { img: makeCloudSprite(Math.round(W * .38), Math.round(hz * .16), '215,222,250', '35,48,95', 31), x: W * .52, y: hz * .10, v: W * .0035 },
+        { img: makeCloudSprite(Math.round(W * .32), Math.round(hz * .14), '155,170,220', '22,30,68', 47), x: W * .08, y: hz * .24, v: W * .0025 },
+        { img: makeCloudSprite(Math.round(W * .30), Math.round(hz * .13), '165,180,228', '24,33,72', 63), x: W * .35, y: hz * .32, v: W * .002 }
+      ];
+      const beamGlow = makeGlowSprite(64, 'rgba(255,232,165,.85)', 'rgba(255,215,130,.28)', 'rgba(255,200,110,0)');
+      const glints = Array.from({ length: Math.round(240 * n) }, () => {
+        const d = Math.pow(Math.random(), 1.35);
+        // Box-Muller-like center concentration for natural Cox-Munk glitter cone
+        const u = (Math.random() + Math.random() + Math.random()) / 3 * 2 - 1;
+        return { d, y: hz + 2 + d * (H - hz - 4), u, f: R(1.1, 3.2), o: R(0, 6.28) };
+      });
+      const swells = Array.from({ length: Math.round(70 * n) }, () => {
+        const d = Math.pow(Math.random(), 1.2);
+        return { d, y: hz + 3 + d * (H - hz - 5), x: Math.random() * W, l: (12 + d * 64) * (W / 900), v: R(4, 11) * (W / 900) };
+      });
+      const boat = { x: .24, v: 1 / 120 };
+      const film = makeFilmOverlay(W, H, .34, 7);
+
+      return (c, t, dt) => {
+        c.drawImage(base, 0, 0);
+        drawStars(c, stars, t);
+        for (const cl of clouds) {
+          cl.x += cl.v * dt; if (cl.x > W + 10) cl.x = -cl.img.width - 10;
+          c.globalAlpha = .7; c.drawImage(cl.img, cl.x, cl.y);
+        }
+        c.globalAlpha = 1;
+
+        // Distant horizon freighter lights for ocean scale
+        const sx = W * .44;
+        c.fillStyle = 'rgba(255,235,190,.65)'; c.fillRect(sx, hz - 1.5, 1.5, 1.5);
+        c.fillStyle = 'rgba(255,95,95,.55)'; c.fillRect(sx + 3, hz - 1.2, 1.2, 1.2);
+
+        // Rotating volumetric lighthouse beam
+        const rot = Math.cos(t * .75), lyTop = ly - lh - 3.5;
+        if (Math.abs(rot) > .15) {
+          c.globalCompositeOperation = 'lighter';
+          const dir = rot > 0 ? -1 : 1, len = W * .38 * Math.abs(rot), spread = H * .036;
+          const bg = makeGrad(c, lx, 0, lx + dir * len, 0, [[0, `rgba(255,232,165,${.16 * Math.abs(rot)})`], [.5, `rgba(255,220,145,${.05 * Math.abs(rot)})`], [1, 'rgba(255,210,130,0)']]);
+          c.fillStyle = bg;
+          c.beginPath(); c.moveTo(lx, lyTop); c.lineTo(lx + dir * len, lyTop - spread); c.lineTo(lx + dir * len, lyTop + spread * .65); c.closePath(); c.fill();
+          c.globalCompositeOperation = 'source-over';
+        }
+        c.globalCompositeOperation = 'lighter';
+        c.globalAlpha = .45 + .5 * Math.abs(rot);
+        c.drawImage(beamGlow, lx - 10, lyTop - 10, 20, 20);
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = 'source-over';
+
+        // Soft tapered ocean swells & troughs (no 1px wireframe sticks)
+        for (const wv of swells) {
+          wv.x += wv.v * dt; if (wv.x > W + wv.l) wv.x = -wv.l;
+          const sg = makeGrad(c, wv.x, 0, wv.x + wv.l, 0, [[0, 'rgba(130,165,230,0)'], [.5, `rgba(130,165,230,${.04 + .06 * wv.d})`], [1, 'rgba(130,165,230,0)']]);
+          c.fillStyle = sg; c.fillRect(wv.x, wv.y, wv.l, .8 + wv.d * 1.2);
+          c.fillStyle = `rgba(3,6,20,${.10 + .14 * wv.d})`;
+          c.fillRect(wv.x + wv.l * .1, wv.y + 1.5, wv.l * .8, 1 + wv.d * 1.4);
+        }
+
+        // Cox-Munk moon glitter path (soft column glow + tapered specular ripples)
+        c.globalCompositeOperation = 'lighter';
+        const colW = W * .15;
+        c.fillStyle = makeGrad(c, mx - colW, 0, mx + colW, 0, [[0, 'rgba(255,240,200,0)'], [.5, 'rgba(255,240,200,.05)'], [1, 'rgba(255,240,200,0)']]);
+        c.fillRect(mx - colW, hz, colW * 2, H - hz);
+        for (const q of glints) {
+          const al = Math.sin(t * q.f + q.o);
+          if (al < .05) continue;
+          const cone = W * (.022 + .14 * q.d);
+          const x = mx + q.u * cone + Math.sin(t * .5 + q.o) * cone * .08;
+          const a = al * (.75 - Math.abs(q.u) * .6) * (.5 + .5 * (1 - q.d * .25));
+          if (a <= .02) continue;
+          const gw = 2.4 + q.d * 15, gh = .9 + q.d * 1.2;
+          const gg = makeGrad(c, x - gw * .5, 0, x + gw * .5, 0, [[0, 'rgba(255,244,212,0)'], [.5, `rgba(255,244,212,${a})`], [1, 'rgba(255,244,212,0)']]);
+          c.fillStyle = gg; c.fillRect(x - gw * .5, q.y, gw, gh);
+        }
+        c.globalCompositeOperation = 'source-over';
+
+        // Drifting gaff-rigged sailboat: moonward luff catches silver rim, leeward side dark, warm cabin porthole + wake
+        boat.x += boat.v * dt; if (boat.x > 1.12) boat.x = -.12;
+        const bx = boat.x * W, by = hz + (H - hz) * .16 + Math.sin(t * 1.2) * 1.4;
+        const bs = Math.max(.62, Math.min(W, H) / 760), tilt = Math.sin(t * 1.05) * .035;
+        // Subtle water wake behind stern
+        c.strokeStyle = 'rgba(170,195,245,.16)'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(bx - 18 * bs, by + 4 * bs); c.lineTo(bx - 52 * bs, by + 9 * bs);
+        c.moveTo(bx - 18 * bs, by + 4 * bs); c.lineTo(bx - 46 * bs, by + 2 * bs); c.stroke();
+
+        for (const flip of [1, -1]) {
+          c.save(); c.translate(bx, by); c.scale(bs, flip * bs); c.rotate(tilt * flip);
+          c.globalAlpha = flip > 0 ? 1 : .24;
+          c.fillStyle = '#05091c';
+          c.beginPath(); c.moveTo(-22, 0); c.lineTo(22, 0); c.lineTo(15, 7); c.lineTo(-16, 7); c.closePath(); c.fill();
+          c.fillRect(-1, -46, 2, 46);
+          // Mainsail & jib
+          c.beginPath(); c.moveTo(2, -44); c.lineTo(2, -3); c.lineTo(22, -3); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(-2, -38); c.lineTo(-2, -3); c.lineTo(-17, -3); c.closePath(); c.fill();
+          if (flip > 0) {
+            // Silver moon rim on right (moonward) sail edge + warm cabin light
+            c.strokeStyle = 'rgba(220,230,255,.35)'; c.lineWidth = 1;
+            c.beginPath(); c.moveTo(2, -44); c.lineTo(22, -3); c.stroke();
+            c.fillStyle = 'rgba(255,195,110,.9)'; c.fillRect(-5, 2, 2.5, 2);
+            c.fillStyle = 'rgba(255,245,210,.7)'; c.fillRect(-.7, -47, 1.4, 1.4);
+          }
+          c.restore();
+        }
+        c.globalAlpha = 1;
+        c.drawImage(film, 0, 0);
+      };
+    }
+
+    function city() {
+      const hz = Math.round(H * (phone() ? .74 : .76));
+      const [base, b] = mkCanvas(W, H), [win, w] = mkCanvas(W, H);
+      const cell = Math.max(2, Math.round(Math.min(W, H) / 230));
+      const wins = [], beacons = [];
+
+      // Twilight-to-midnight sky with warm urban glow dome near horizon
+      b.fillStyle = makeGrad(b, 0, 0, 0, hz, [[0, '#040618'], [.35, '#13113e'], [.68, '#381e59'], [.88, '#7a3763'], [1, '#b65c6e']]);
+      b.fillRect(0, 0, W, hz);
+
+      // True transparent crescent moon via offscreen destination-out (no dark disc blocking stars!)
+      const mx0 = W * .18, my0 = H * .15, mr0 = Math.max(10, Math.min(W, H) * .034);
+      const [mc, mg] = mkCanvas(Math.ceil(mr0 * 4), Math.ceil(mr0 * 4)), mcC = mc.width / 2;
+      const halo = mg.createRadialGradient(mcC, mcC, mr0 * .5, mcC, mcC, mr0 * 2);
+      halo.addColorStop(0, 'rgba(255,242,210,.26)'); halo.addColorStop(1, 'rgba(255,235,195,0)');
+      mg.fillStyle = halo; mg.fillRect(0, 0, mc.width, mc.height);
+      const [disc, dg] = mkCanvas(Math.ceil(mr0 * 2.4), Math.ceil(mr0 * 2.4)), dC = disc.width / 2;
+      dg.fillStyle = '#fff4d6'; dg.beginPath(); dg.arc(dC, dC, mr0, 0, 6.283); dg.fill();
+      dg.globalCompositeOperation = 'destination-out';
+      dg.beginPath(); dg.arc(dC + mr0 * .44, dC - mr0 * .18, mr0 * .9, 0, 6.283); dg.fill();
+      b.drawImage(mc, mx0 - mcC, my0 - mcC);
+      b.drawImage(disc, mx0 - dC, my0 - dC);
+
+      const WCOL = ['#ffd88a', '#ffe8ba', '#9fd6ff', '#ffb076', '#f2c8ff'];
+      const rng = makeRng(2026);
+      const layers = [
+        { h0: .32, h1: .56, col: '#221c52', wMin: .035, wMax: .065, lit: .14, gap: 0, haze: 'rgba(130,75,130,.22)' },
+        { h0: .22, h1: .52, col: '#131036', wMin: .042, wMax: .082, lit: .32, gap: .006, haze: 'rgba(90,50,105,.18)' },
+        { h0: .14, h1: .40, col: '#08071b', wMin: .052, wMax: .095, lit: .38, gap: .012, haze: null }
+      ];
+
+      layers.forEach((L, li) => {
+        let x = -rng() * W * .03;
+        while (x < W) {
+          const bw = W * R(L.wMin, L.wMax), bh = H * R(L.h0, L.h1), top = hz - bh;
+          b.fillStyle = L.col;
+          b.fillRect(x, top, bw, bh);
+
+          // Architectural roof variety: stepped crowns, slanted roofs, water tanks, spires
+          const crown = rng();
+          if (crown < .32 && bw > cell * 8) {
+            b.fillRect(x + bw * .18, top - bh * .07, bw * .64, bh * .07);
+            if (rng() < .5) b.fillRect(x + bw * .34, top - bh * .12, bw * .32, bh * .05);
+          } else if (crown < .5) {
+            b.beginPath(); b.moveTo(x, top); b.lineTo(x + bw, top - bh * .06); b.lineTo(x + bw, top); b.closePath(); b.fill();
+          } else if (crown < .66 && li === 1) {
+            // Rooftop water tank on stilts
+            b.fillRect(x + bw * .22, top - cell * 3, cell * 2.2, cell * 2);
+          }
+          if (bh > H * (L.h1 - .08)) {
+            const sx = x + bw * .5, sy = top - bh * .14;
+            b.fillRect(sx - .8, sy, 1.6, bh * .14);
+            beacons.push({ x: sx, y: sy, o: rng() * 6.28 });
+          }
+
+          // Organic window clusters with dark mechanical floors (not uniform polka-dot grids)
+          if (L.lit > 0) {
+            const stepY = cell * (li === 2 ? 3.1 : 2.7), stepX = cell * (li === 2 ? 2.8 : 2.4);
+            const warmBias = rng() < .65;
+            let floorIdx = 0;
+            for (let y = top + cell * 3; y < hz - cell * 5; y += stepY, floorIdx++) {
+              if (floorIdx % 11 === 5) continue; // dark mechanical floor band
+              const floorLit = rng() < .68 ? L.lit * (0.7 + rng() * .8) : L.lit * .18;
+              let run = rng() < .35;
+              for (let wx = x + cell * 1.4; wx < x + bw - cell * 2.2; wx += stepX) {
+                if (rng() < .32) run = rng() < floorLit;
+                if (run || rng() < floorLit * .4) {
+                  const col = warmBias ? (rng() < .8 ? WCOL[rng() < .5 ? 0 : 1] : WCOL[3]) : WCOL[(rng() * WCOL.length) | 0];
+                  wins.push({ x: wx, y, on: true, c: col, a: .45 + rng() * .48, w: cell * (li === 2 ? 1.3 : 1.05), h: cell * 1.5 });
+                } else if (rng() < .15) {
+                  wins.push({ x: wx, y, on: false, c: WCOL[0], a: .65, w: cell * 1.1, h: cell * 1.5 });
+                }
+              }
+            }
+          }
+          x += bw + (L.gap ? rng() * W * L.gap : 0);
+        }
+        // Atmospheric perspective mist between skyline depths
+        if (L.haze) {
+          b.fillStyle = makeGrad(b, 0, hz - H * .32, 0, hz, [[0, 'rgba(0,0,0,0)'], [1, L.haze]]);
+          b.fillRect(0, hz - H * .32, W, H * .32);
+        }
+      });
+
+      // Elevated viaduct + piers + waterfront seawall
+      const railY = hz - H * .045;
+      b.fillStyle = '#070616';
+      b.fillRect(0, railY, W, H * .011);
+      for (let px = W * .06; px < W; px += W * .14) b.fillRect(px, railY, Math.max(2, W * .005), hz - railY);
+      b.fillStyle = '#040410';
+      b.fillRect(0, hz - 3, W, 5);
+
+      // Calm harbor / waterfront at bottom reflecting city glow
+      b.fillStyle = makeGrad(b, 0, hz, 0, H, [[0, '#1c1236'], [.45, '#0b0922'], [1, '#03030d']]);
+      b.fillRect(0, hz, W, H - hz);
+
+      const paintWin = q => {
+        w.clearRect(q.x, q.y, q.w + .5, q.h + .5);
+        if (q.on) { w.fillStyle = q.c; w.globalAlpha = q.a; w.fillRect(q.x, q.y, q.w, q.h); w.globalAlpha = 1; }
+      };
+      wins.forEach(paintWin);
+
+      // Pre-bake smooth blurred waterfront reflection (downscaled flipped skyline + windows, zero barcode stripes)
+      const [skyBake, sb] = mkCanvas(W, hz);
+      sb.drawImage(base, 0, 0, W, hz, 0, 0, W, hz);
+      sb.drawImage(win, 0, 0, W, hz, 0, 0, W, hz);
+      const rw = Math.max(80, Math.round(W * .22)), rh = Math.max(40, Math.round((H - hz) * .28));
+      const [smallRef, sr] = mkCanvas(rw, rh);
+      sr.translate(0, rh); sr.scale(1, -1);
+      sr.drawImage(skyBake, 0, Math.max(0, hz - (H - hz) * 1.4), W, Math.min(hz, (H - hz) * 1.4), 0, 0, rw, rh);
+      const [waterRef, wr] = mkCanvas(W, H - hz);
+      wr.globalAlpha = .58;
+      wr.drawImage(smallRef, 0, 0, W, H - hz);
+      wr.globalAlpha = 1;
+      wr.fillStyle = makeGrad(wr, 0, 0, 0, H - hz, [[0, 'rgba(10,8,28,.35)'], [.45, 'rgba(6,5,18,.62)'], [1, 'rgba(2,2,10,.92)']]);
+      wr.fillRect(0, 0, W, H - hz);
+
+      const n = phone() ? .65 : 1;
+      const stars = makeStars(Math.round(50 * n), W, H * .36, 88);
+      const clouds = [
+        { img: makeCloudSprite(Math.round(W * .38), Math.round(hz * .15), '175,130,185', '25,20,58', 19), x: W * .10, y: H * .08, v: W * .003 },
+        { img: makeCloudSprite(Math.round(W * .34), Math.round(hz * .14), '195,140,180', '28,22,62', 37), x: W * .58, y: H * .18, v: W * .0022 }
+      ];
+      const lights = [{ x: W * .28, o: 0 }, { x: W * .72, o: 2.3 }];
+      const train = { x: .18 * W, at: 0 }, plane = { x: -1, at: 4, y: 0 };
+      const cars = Array.from({ length: Math.round(14 * n) }, (_, i) => ({
+        x: Math.random() * W, dir: i % 2 ? 1 : -1, v: W * R(.018, .035)
+      }));
+      const lamps = Array.from({ length: Math.round(W / (phone() ? 32 : 42)) }, (_, i) => (i + .5) * (W / Math.round(W / (phone() ? 32 : 42))));
+      const film = makeFilmOverlay(W, H, .35, 7);
+
+      return (c, t, dt) => {
+        c.drawImage(base, 0, 0);
+        drawStars(c, stars, t);
+
+        // Soft volumetric searchlights
+        c.globalCompositeOperation = 'lighter';
+        for (const l of lights) {
+          const ang = Math.sin(t * .22 + l.o) * .45, len = H * 1.05, sp = .042;
+          c.save(); c.translate(l.x, hz); c.rotate(ang);
+          c.fillStyle = makeGrad(c, 0, 0, 0, -len, [[0, 'rgba(205,210,255,.10)'], [.5, 'rgba(185,195,255,.04)'], [1, 'rgba(185,195,255,0)']]);
+          c.beginPath(); c.moveTo(-2, 0); c.lineTo(-len * sp, -len); c.lineTo(len * sp, -len); c.lineTo(2, 0); c.closePath(); c.fill();
+          c.restore();
+        }
+        c.globalCompositeOperation = 'source-over';
+
+        for (const cl of clouds) {
+          cl.x += cl.v * dt; if (cl.x > W + 10) cl.x = -cl.img.width - 10;
+          c.globalAlpha = .62; c.drawImage(cl.img, cl.x, cl.y);
+        }
+        c.globalAlpha = 1;
+
+        if (Math.random() < dt * 5 && wins.length) {
+          const q = wins[(Math.random() * wins.length) | 0];
+          if (q) { q.on = !q.on; paintWin(q); }
+        }
+        c.drawImage(win, 0, 0);
+
+        // Red aircraft warning beacons on tall spires
+        for (const k of beacons) {
+          const a = Math.max(0, Math.sin(t * 2.1 + k.o));
+          if (a < .06) continue;
+          const g = c.createRadialGradient(k.x, k.y, 0, k.x, k.y, 5.5);
+          g.addColorStop(0, `rgba(255,65,75,${a})`); g.addColorStop(1, 'rgba(255,65,75,0)');
+          c.fillStyle = g; c.fillRect(k.x - 6, k.y - 6, 12, 12);
+        }
+
+        // Distant blinking airplane
+        if (plane.x < 0 && t > plane.at) { plane.x = 0; plane.y = H * R(.08, .24); }
+        if (plane.x >= 0) {
+          plane.x += W * .028 * dt;
+          const px = plane.x, py = plane.y - plane.x * .02;
+          c.fillStyle = `rgba(255,255,255,${Math.sin(t * 6) > .55 ? .95 : .2})`; c.fillRect(px, py, 2, 2);
+          c.fillStyle = 'rgba(255,80,80,.75)'; c.fillRect(px - 4, py + 1, 1.5, 1.5);
+          if (px > W + 10) { plane.x = -1; plane.at = t + R(12, 26); }
+        }
+
+        // Commuter train gliding along viaduct
+        if (train.x < 0 && t > train.at) train.x = 0;
+        if (train.x >= 0) {
+          train.x += W * .24 * dt;
+          const len = W * .28, tx = train.x - len, ty = railY - cell * 2.8, th = cell * 2.8;
+          c.fillStyle = '#09081b'; c.fillRect(tx, ty, len, th);
+          c.fillStyle = 'rgba(255,228,165,.92)';
+          for (let wx = tx + cell; wx < tx + len - cell * 2; wx += cell * 2.6) {
+            if ((wx - tx) % (len / 5) > cell * 1.8) c.fillRect(wx, ty + cell * .7, cell * 1.5, cell * 1.1);
+          }
+          c.fillStyle = '#fff5cc'; c.fillRect(tx + len - 2, ty + th * .45, 2.2, 1.8);
+          if (tx > W + 20) { train.x = -1; train.at = t + R(8, 16); }
+        }
+
+        // Waterfront promenade streetlights + tiny moving cars for skyscraper scale
+        for (const lx of lamps) {
+          c.fillStyle = 'rgba(255,210,135,.85)'; c.fillRect(lx, hz - 5, 1.5, 1.5);
+          c.fillStyle = 'rgba(255,200,120,.16)'; c.fillRect(lx - 1.5, hz + 2, 4, 14);
+        }
+        for (const cr of cars) {
+          cr.x += cr.dir * cr.v * dt;
+          if (cr.x > W + 10) cr.x = -10; if (cr.x < -10) cr.x = W + 10;
+          c.fillStyle = cr.dir > 0 ? 'rgba(255,240,200,.85)' : 'rgba(255,75,75,.85)';
+          c.fillRect(cr.x, hz - 2.2, 2.4, 1.2);
+        }
+
+        // Smeared harbor reflections + dark water ripples
+        c.drawImage(waterRef, 0, hz);
+        const deep = H - hz;
+        for (let i = 0; i < 18; i++) {
+          const d = Math.pow(i / 18, 1.4), y = hz + 3 + d * (deep - 5);
+          c.fillStyle = `rgba(3,4,12,${.14 + .18 * d})`;
+          c.fillRect(0, y + Math.sin(t + i) * .8, W, 1 + d * 2);
+        }
+        c.drawImage(film, 0, 0);
+      };
+    }
+
+    const SC = { tide: sea, city };
+    function size() {
+      const [w, h] = fitSize(phone() ? .56 : .62, 300);
+      if (w === W && h === H && S) return;
+      W = cv.width = w; H = cv.height = h; S = SC[cur]();
+    }
+    function frame(now) {
+      raf = 0; if (!cur || !S) return;
+      if (now - last < 1000 / (phone() ? 24 : 30) - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
+      const dt = Math.min(.08, (now - (last || now)) / 1000); last = now;
+      S(cx, now / 1000, dt);
+      if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+    function start(k) {
+      if (!cv) { cv = document.createElement('canvas'); cv.id = 'night-scene'; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }
+      if (cur !== k) { cur = k; S = null; }
+      if (!cv.isConnected) document.body.prepend(cv);
+      size(); last = 0; if (!raf) raf = requestAnimationFrame(frame);
+    }
+    function stop() { cur = ''; S = null; if (raf) cancelAnimationFrame(raf); raf = 0; cv?.remove(); }
+    const sync = () => { const k = root.dataset.pic; root.dataset.scene && SC[k] ? start(k) : stop(); };
+    addEventListener('resize', () => { if (cur) { size(); if (still()) frame(performance.now()); } });
+    document.addEventListener('visibilitychange', () => { if (cur && !document.hidden && !raf) raf = requestAnimationFrame(frame); });
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-pic', 'data-scene'] });
+    if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync, { once: true });
+  })();
 })();
