@@ -346,7 +346,7 @@ function kmPeer(){return lilPartNeed('karaoke').kmPeer.apply(this,arguments)}
 function kmWatch(){return lilPartNeed('karaoke').kmWatch.apply(this,arguments)}
 function kmOpenPairModal(){return lilPartNeed('karaoke').kmOpenPairModal.apply(this,arguments)}
 function micRemotePage(){return lilPartNeed('karaoke').micRemotePage.apply(this,arguments)}
-LIL_PARTS.set('fun','./frontend/parts/fun.js?v=093b828754');
+LIL_PARTS.set('fun','./frontend/parts/fun.js?v=fc14615ee4');
 function funSaveFolders(){return lilPartNeed('fun').funSaveFolders.apply(this,arguments)}
 const editBarHTML=function(){return lilPartNeed('fun').editBarHTML.apply(this,arguments)}
 function funFolderPage(){return lilPartNeed('fun').funFolderPage.apply(this,arguments)}
@@ -650,7 +650,7 @@ function tkImportChecklist(){return lilPartNeed('tracker').tkImportChecklist.app
 function tkCollect(){return lilPartNeed('tracker').tkCollect.apply(this,arguments)}
 function trackerAction(){return lilPartNeed('tracker').trackerAction.apply(this,arguments)}
 function tkPlacePop(){return lilPartNeed('tracker').tkPlacePop.apply(this,arguments)}
-LIL_PARTS.set('help','./frontend/parts/help.js?v=d6e49cf908');
+LIL_PARTS.set('help','./frontend/parts/help.js?v=1f31f8c415');
 const newTopic=function(){return lilPartNeed('help').newTopic.apply(this,arguments)}
 const helpSeen=function(){return lilPartNeed('help').helpSeen.apply(this,arguments)}
 function helpPage(){return lilPartNeed('help').helpPage.apply(this,arguments)}
@@ -662,7 +662,7 @@ function fbAdminPanel(){return lilPartNeed('help').fbAdminPanel.apply(this,argum
 function fbUpdate(){return lilPartNeed('help').fbUpdate.apply(this,arguments)}
 function fbDelete(){return lilPartNeed('help').fbDelete.apply(this,arguments)}
 function fbCopy(){return lilPartNeed('help').fbCopy.apply(this,arguments)}
-LIL_PARTS.set('admin','./frontend/parts/admin.js?v=fbc82be166');
+LIL_PARTS.set('admin','./frontend/parts/admin.js?v=7742b575bb');
 function mediaDeniedHTML(){return lilPartNeed('admin').mediaDeniedHTML.apply(this,arguments)}
 function usageSave(){return lilPartNeed('admin').usageSave.apply(this,arguments)}
 function usageDelete(){return lilPartNeed('admin').usageDelete.apply(this,arguments)}

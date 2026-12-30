@@ -377,13 +377,8 @@ function adminRetentionPanel(){
   </div>`;
 }
 /* Every page of the site, read from the router and the page picker, so a new page shows up here by itself. */
-const PAGE_GROUPS={
-  Study:['overview','home','daily-quiz','proj','tracker','timetable','note','files','noema','lang','read','news','learn','mrt'],
-  Games:['anime-play','chess','tcg','puzzles','board-games','sports','ice-breaker','story'],
-  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts','weather','cooking'],
-  Entertainment:['manga','anime-watch','anime-list','watch-folder'],
-  Account:['analytics','profile','friends','leaderboard','settings','help']
-};
+;
+;
 const PAGE_EXTRA_NAMES={overview:'Overview',note:'Notes',proj:'Projects','daily-quiz':'Daily Quiz',fog:'Fog Mirror'};
 const PAGE_EXTRA_ICONS={proj:'folder','daily-quiz':'zap',fog:'sparkles'};
 const PAGE_NOT_PAGES=['signin','music','chess3d','chess4d','admin','start','fun','entertainment','games']; // sign-in window, music panel, hubs, and aliases
@@ -617,4 +612,4 @@ function syncHTML(){
 }
 ;({mediaDeniedHTML,usageSave,usageDelete,animeCatalogSignal,fetchAnimeCatalog,animeSourceError,removeAppRegistration,adminLoad,adminPage,openAdminCatalogAccess,adminSet,syncHTML})
 //# sourceURL=lil-part-admin.js
-/*v=fbc82be166*/
+/*v=7742b575bb*/

@@ -6909,7 +6909,7 @@ function kmPeer(){return lilPartNeed('karaoke').kmPeer.apply(this,arguments)}
 function kmWatch(){return lilPartNeed('karaoke').kmWatch.apply(this,arguments)}
 function kmOpenPairModal(){return lilPartNeed('karaoke').kmOpenPairModal.apply(this,arguments)}
 function micRemotePage(){return lilPartNeed('karaoke').micRemotePage.apply(this,arguments)}
-LIL_PARTS.set('fun','./frontend/parts/fun.js?v=093b828754');
+LIL_PARTS.set('fun','./frontend/parts/fun.js?v=fc14615ee4');
 function funSaveFolders(){return lilPartNeed('fun').funSaveFolders.apply(this,arguments)}
 const editBarHTML=function(){return lilPartNeed('fun').editBarHTML.apply(this,arguments)}
 function funFolderPage(){return lilPartNeed('fun').funFolderPage.apply(this,arguments)}
@@ -7213,7 +7213,7 @@ function tkImportChecklist(){return lilPartNeed('tracker').tkImportChecklist.app
 function tkCollect(){return lilPartNeed('tracker').tkCollect.apply(this,arguments)}
 function trackerAction(){return lilPartNeed('tracker').trackerAction.apply(this,arguments)}
 function tkPlacePop(){return lilPartNeed('tracker').tkPlacePop.apply(this,arguments)}
-LIL_PARTS.set('help','./frontend/parts/help.js?v=d6e49cf908');
+LIL_PARTS.set('help','./frontend/parts/help.js?v=1f31f8c415');
 const newTopic=function(){return lilPartNeed('help').newTopic.apply(this,arguments)}
 const helpSeen=function(){return lilPartNeed('help').helpSeen.apply(this,arguments)}
 function helpPage(){return lilPartNeed('help').helpPage.apply(this,arguments)}
@@ -7225,7 +7225,7 @@ function fbAdminPanel(){return lilPartNeed('help').fbAdminPanel.apply(this,argum
 function fbUpdate(){return lilPartNeed('help').fbUpdate.apply(this,arguments)}
 function fbDelete(){return lilPartNeed('help').fbDelete.apply(this,arguments)}
 function fbCopy(){return lilPartNeed('help').fbCopy.apply(this,arguments)}
-LIL_PARTS.set('admin','./frontend/parts/admin.js?v=fbc82be166');
+LIL_PARTS.set('admin','./frontend/parts/admin.js?v=7742b575bb');
 function mediaDeniedHTML(){return lilPartNeed('admin').mediaDeniedHTML.apply(this,arguments)}
 function usageSave(){return lilPartNeed('admin').usageSave.apply(this,arguments)}
 function usageDelete(){return lilPartNeed('admin').usageDelete.apply(this,arguments)}
@@ -10006,6 +10006,7 @@ const AREA_VIEWS={
   cool:['cool','jutsu','fog','booth','dance','karaoke','ksing','rhythm','guitar','piano','courts','weather','cooking','fun'],
   ent:['ent','manga','anime-watch','anime-list','watch-folder','bonus-quiz','entertainment','fun-folder:entertainment']
 };
+AREA_VIEWS.cool.push('sg-drive');
 const areasOn=()=>NEW_DESIGN&&FEAT.areas&&FEAT.games&&!signedOutVisitor();
 /* the part a page belongs to, or '' for pages that belong to every part */
 const areaOf=page=>{const a=Object.keys(AREA_VIEWS).find(a=>AREA_VIEWS[a].includes(page))||(String(page||'').startsWith('fun-folder:')?'cool':'');return a==='ent'&&!entOn()?'cool':a};
@@ -10036,7 +10037,7 @@ function areaPages(area){
   if(area==='games')return ['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story'];
   if(area==='ent')return ['manga','anime-watch','anime-list','watch-folder'];
   const folders=funLoadFolders().filter(f=>f?.id&&!['games','entertainment','anime'].includes(f.id)&&(f.items?.length||f.layout)).sort((a,b)=>(b.id==='tools')-(a.id==='tools')).map(f=>'fun-folder:'+f.id);
-  return ['booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather','cooking',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
+  return ['booth',...folders.filter(p=>p==='fun-folder:music'),'karaoke','courts','weather','sg-drive','cooking',...(entOn()?[]:['anime-list']),...folders.filter(p=>p!=='fun-folder:music')];
 }
 function areaNav(phone,fresh,area=AREA){
   const kept=fresh?null:navParts()[area||'home'],own=Array.isArray(kept)&&kept.length?navPartFit(kept):null; // changed with the pencil (edit-menu.js) or on the page itself (edit-list.js)
@@ -10172,7 +10173,7 @@ function areaRights(){
 /* ---------- every page of one part, for All pages ---------- */
 function areaTiles(area){
   const all=new Map(funAllCatalog().map(x=>[x.id,x]));
-  const ids=area==='games'?['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather','cooking',...(entOn()?[]:['anime-list'])];
+  const ids=area==='games'?['fun-folder:anime','chess','tcg','puzzles','board-games','sports','ice-breaker','story']:area==='study'?['overview','home','proj','tracker','timetable','note','files','noema','learn','lang','read','news','mrt']:area==='ent'?['manga','anime-watch','anime-list','watch-folder']:['jutsu','fog','booth','dance','ksing','piano','guitar','courts','weather','sg-drive','cooking',...(entOn()?[]:['anime-list'])];
   return ids.map(id=>all.get(id)).filter(x=>x&&(x.id!=='noema'||FEAT.ai)&&(x.id!=='tracker'||trackerUser())&&(!['manga','anime-watch'].includes(x.id)||fabPageAvailable(x.id)));
 }
 function areaPage(area){
@@ -10184,6 +10185,7 @@ function areaPage(area){
 }
 const AREA_SAY={'fun-folder:anime':'Anime Quiz, Anime Cam and Fog Mirror','video-shrink':'Compress videos on this device','fun-folder:music':'Guitar, dance and piano','fun-folder:tools':'Map, languages, Bible and more',games:'Chess, puzzles, cards and group games',cool:'Camera fun, singing, dance and piano',ent:'Manga, anime and My List','daily-quiz':'A few new questions every day','anime-play':'Name the anime, character or song',chess:'Play the computer or a friend',tcg:'Open packs, build a deck, battle',puzzles:'Sudoku, Mines and Block Drop',overview:'What is next and your to-do list',home:'Practise questions from your notes',proj:'One for each module',tracker:'Steps and to-do for each project',timetable:'Tests, deadlines and classes',note:'Quick notes and reminders',files:'Your notes, PDFs and slides',noema:'Ask your AI helper',lang:'Japanese, Korean and Spanish',read:'Five minutes of the Bible a day',news:'The day’s Singapore news',learn:'One new thing a day, not for school',piano:'Play with your keyboard and learn songs',mrt:'Bus, MRT and walking directions',
   jutsu:'Hand signs, fog mirror and anime face',booth:'Take a photo strip and save it',dance:'Copy the moves and get a score',ksing:'Sing along, or tap the rhythm',manga:'Read manga','anime-watch':'Find and watch anime','anime-list':'What you watch and read',guitar:'Chords and a tuner',analytics:'Scan videos and songs','watch-folder':'Your own videos, with a scene quiz',courts:'Free ActiveSG courts and your bookings',cooking:'Ingredients and steps from a cooking video','ice-breaker':'Quick games for a new class or group','board-games':'Board and card games for 2 to 4 players',sports:'Bowling, Pool, Table Tennis and Soccer'};
+AREA_SAY['sg-drive']='Live 3D wallpaper: watch a car cruise across Singapore';
 /*@file frontend/pages/new-design/get-started.js*/
 /* Get started: five first steps on Home for a new student. Each one ticks itself when the student has done it.
    New and Bloom designs only (Classic has no Home page). Hide keeps it away on every device ('amlq-' keys sync). */
@@ -10456,6 +10458,7 @@ const areaLabel=x=>x.title||(x.id==='note'?'Notes':x.name);
 const areaRows=l=>`<div class="ar-rows">${l.map(x=>`<button type="button" class="ar-row"${x.a?` data-a="${esc(x.a)}"`:''}${!x.a&&x.go?` data-all-cmd="${esc(x.id)}"`:''} data-find="${esc([areaLabel(x),x.desc,AREA_SAY[x.id]||'',ALL_WORDS[x.id]||'',x.k||''].join(' ').toLowerCase())}"><span class="ar-ic" aria-hidden="true">${areaIcon(x)}</span><span><b>${esc(areaLabel(x))}</b><small>${esc(AREA_SAY[x.id]||x.desc)}</small></span></button>`).join('')}</div>`;
 /* other words a student may type */
 const ALL_WORDS={overview:'dashboard next deadline',home:'questions practice revise test exam daily','daily-quiz':'daily quiz 5 min streak practice revise',proj:'module subject new import',tracker:'tasks steps',timetable:'calendar schedule class exam date',note:'reminder to do',files:'obsidian pdf markdown slides',noema:'ai chat voice',lang:'japanese korean spanish words',read:'bible news',mrt:'bus train map route','anime-play':'guess',chess:'board',tcg:'pokemon cards battle',puzzles:'sudoku mines blocks tetris',jutsu:'camera filter face fog',fog:'fog mirror steam glass camera',booth:'camera picture photo',ksing:'karaoke song sing rhythm music',rhythm:'beat tapper music rhythm',guitar:'chords tuner',piano:'keyboard song record',learn:'daily fact random general knowledge','anime-list':'anime manga tracker',courts:'badminton activesg sport hall book court',sports:'sport bowling pool billiards table tennis ping pong soccer football',cooking:'cook recipe food video ingredients steps kitchen meal',settings:'theme colour dark ai backup',friends:'chat',help:'guide feedback new',admin:'admin dashboard users permissions feedback','ice-breaker':'group questions party friends class','board-games':'connect 4 tic tac toe noughts crosses 4 players',story:'make comic manga write novel character lm studio book'};
+ALL_WORDS['sg-drive']='car drive singapore wallpaper 3d city tour night rain';
 function allPage(){
   const pages=allPages(),seen=Object.entries(seenRead()).filter(([p,v])=>pages.has(p)&&!SEEN_SKIP.has(p)&&Array.isArray(v)),now=Date.now(),
     top=[...seen].sort((a,b)=>seenScore(b[1],now)-seenScore(a[1],now)).slice(0,5).map(([p])=>pages.get(p)),
@@ -12321,6 +12324,7 @@ const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and 
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
 const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','dance','ice-breaker','board-games','sports','piano','courts','weather','read','news','learn','lang','guitar','mrt','analytics'];
+GUEST_FUN.push('sg-drive');
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
@@ -12343,6 +12347,7 @@ function funAllCatalog(){
     {id:'sports',a:'nav:sports',ic:'zap',name:'Sports',desc:'Bowling, Pool, Table Tennis and Soccer',color:'#16a34a',cat:'Game'},
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
     {id:'weather',a:'nav:weather',ic:'map',name:'Weather',desc:'3D Singapore map with live weather and pretend disasters',color:'#7cc4ff',cat:'Tool'},
+    {id:'sg-drive',a:'nav:sg-drive',ic:'map',name:'SG Drive',desc:'Live 3D wallpaper of a car cruising across Singapore',color:'#38bdf8',cat:'Tool'},
     {id:'cooking',a:'nav:cooking',ic:'list',name:'Cooking Guide',desc:'Turn a cooking video into ingredients and steps to tick off',color:'#f59e0b',cat:'Tool'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
@@ -12382,7 +12387,7 @@ function funDefaultFolders(){
     {id:'games',name:'Games',ic:'game',items:['ksing','chess','tcg','booth','puzzles','board-games','sports','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
     musicFolder(),
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','cooking']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','sg-drive','cooking']}
   ];
 }
 function funLoadFolders(){
@@ -12477,6 +12482,10 @@ function funLoadFolders(){
   if(saved&&!ls.get('amlq-fun-seed-sports',false)){ // add the new Sports tile next to Board Games once
     if(!seen.has('sports')){const f=list.find(x=>x.items.includes('board-games'))||list.find(x=>x.id==='games')||list[0];if(f){const i=f.items.indexOf('board-games');f.items.splice(i<0?f.items.length:i+1,0,'sports');seen.add('sports')}}
     ls.set('amlq-fun-seed-sports',true);funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-seed-sg-drive',false)){
+    if(!seen.has('sg-drive')){const f=list.find(x=>x.items.includes('weather'))||list.find(x=>x.id==='tools')||list[list.length-1];if(f){const i=f.items.indexOf('weather');f.items.splice(i<0?f.items.length:i+1,0,'sg-drive');seen.add('sg-drive')}}
+    ls.set('amlq-fun-seed-sg-drive',true);funSaveFolders(list);
   }
   return list;
 }
@@ -13146,7 +13155,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=786; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=788; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17213,7 +17222,13 @@ const HELP_GUIDE=[
   ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Bible</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
+const HELP_NO_CLIP={boardgames:'board-games',sports:'sports',weather:'weather',cooking:'cooking'};
+HELP_NO_CLIP.sgdrive='sg-drive';
+const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',boardgames:'puzzles',sports:'puzzles',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',weather:'weather',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
+HELP_GUEST.sgdrive='sg-drive';
 const WHATS_NEW=[
+{n:788,d:'2026-12-31',items:[['new','spark','Look','Every scene now follows the clock: morning, afternoon, evening and night skies','Settings',''],['fix','bolt','Look','The moving scene pauses while the AI is answering and moves slower away from Home, so the site and AI run faster','Settings','','']]},
+{n:787,d:'2026-12-31',items:[['new','map','SG Drive','New 3D live wallpaper: watch a car drive through 10 areas of Singapore (Marina Bay, Orchard, Chinatown, Sentosa, Punggol and more) with wet streets, city lights, traffic and a full-screen Wallpaper mode','Cool stuff → SG Drive','SG Drive','']]},
 {n:786,d:'2026-12-31',items:[['new','spark','Weather','When it rains, the 3D map\'s roads turn dark and shiny, street lights glow on them at night, and the city fills with mist','Weather','','']]},
 {n:785,d:'2026-12-31',items:[['fix','spark','Revi','Revi\'s anime character window now only sends her picture to LockInLah itself','Revi','','']]},
 {n:784,d:'2026-12-31',items:[['fix','spark','Revi','LockInLah starts lighter: Revi\'s big page now loads the first time you open Revi or the chat, not at every start','Revi','','']]},
@@ -17699,6 +17714,8 @@ const WHATS_NEW=[
   ]}
 ];
 const NEW_KIND={new:'New',better:'Better',fixed:'Fixed'};
+const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Sports','Board Games','Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Cooking Guide','Weather','Direction Map','Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+NEW_PAGES.cool.push('SG Drive');
 let NEW_OPEN=new Set();
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!!(typeof ISADMIN!=='undefined'&&ISADMIN)&&!helpSeen())}
 let HELP_TAB='guide';
@@ -17707,7 +17724,7 @@ const FBA={rows:null,busy:false,filter:'open',kind:'all',msg:''};
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 /*@file frontend/pages/shared/navigation.js*/
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','weather','read','news','learn','lang','guitar','mrt','analytics','chess3d','board-games','sports'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','weather','sg-drive','cooking','read','news','learn','lang','guitar','mrt','analytics','chess3d','board-games','sports'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false,BACK_AREA='';
@@ -17942,6 +17959,7 @@ window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',5,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',3,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',15,'weatherMount')};
+window.sgDrivePage=()=>{VIEW='sg-drive';lazyPage('sg-drive',1,'sgDriveMount')};
 window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',2,'cookingMount')};
 window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',5,'boardGamesMount')};
 window.sportsPage=()=>{VIEW='sports';lazyPage('board-games',5,'boardGamesMount')};
@@ -18590,6 +18608,7 @@ function cmdCatalog(){
     {t:'Ice Breaker',k:'group game questions would you rather two truths bingo teams random name class party',cat:'Game',ic:'users',v:'ice-breaker'},
     ...(fabPageAvailable('story')?[{t:'AI Story',k:'write make anime comic manga story novel character lm studio comfyui ai book',cat:'Game',ic:'book',v:'story'}]:[]),
     {t:'Weather',k:'weather rain forecast singapore map 3d temperature thunder storm disaster meteor tornado tsunami earthquake volcano',cat:'Tool',ic:'map',v:'weather'},
+    {t:'SG Drive',k:'car drive singapore wallpaper city 3d tour marina bay orchard rainy night',cat:'Tool',ic:'map',v:'sg-drive'},
     {t:'Cooking Guide',k:'cook cooking recipe food video youtube ingredients steps kitchen meal timer',cat:'Tool',ic:'list',v:'cooking'},
     {t:'Court Finder',k:'badminton court activesg book booking hall sport tennis basketball pickleball squash volleyball table tennis',cat:'Tool',ic:'map',v:'courts'},
     {t:'Bible',k:'daily read bible verse devotion 5 minutes reading plan',cat:'Tool',ic:'book',v:'read'},
@@ -18851,7 +18870,7 @@ function updateNavigation(){
   if(adminButton)adminButton.hidden=!navIsAdmin();
   else if(!areasOn()&&navIsAdmin()&&!ls.get('amlq-nav-admin-hidden',false)&&!out&&!mobileNav.matches&&!NAV_ED.on){navRender();return}
   const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','weather','cooking','ice-breaker','board-games','sports','read','news','learn','piano','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['tcg','jutsu','booth','dance','courts','weather','sg-drive','cooking','ice-breaker','board-games','sports','read','news','learn','piano','anime-list'].includes(VIEW)?VIEW:VIEW==='fog'?'jutsu':['guess','webquiz','restricted-anime'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?(hasNav('rhythm')?'rhythm':'karaoke'):'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz'];
@@ -18877,7 +18896,7 @@ function updateNavigation(){
   if(mobileNav.matches&&!hasNav(page)){ // a page with its own button keeps it; the rest light up the button they belong to
     if(page==='home'||page==='study'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active=areasOn()&&page!=='home'?'':'overview'; // Notes is not the Overview page
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','weather','cooking','ice-breaker','board-games','sports','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','tcg','jutsu','fog','booth','dance','courts','weather','sg-drive','cooking','ice-breaker','board-games','sports','read','news','learn','piano','anime-list','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active=hasNav('fun')?'fun':'games';
   }
   if(areasOn()&&!hasNav(active)){const a=areaOf(currentTrailKey());if(a)active=a==='study'&&mobileNav.matches?'study':AREA_HOME[a]}
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
@@ -18899,6 +18918,7 @@ const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],['video-shrink','Make smaller','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['tcg','Pocket TCG','star'],['jutsu','Anime Cam','zap'],['booth','Photo Booth','film'],['dance','Dance','music'],['ice-breaker','Ice Breaker','users'],['board-games','Board Games','users'],['sports','Sports','zap'],['story','AI Story','book'],['courts','Court Finder','map'],['weather','Weather','map'],['cooking','Cooking Guide','list'],['read','Bible','book'],['news','News','list'],['learn','Learn Something New','sparkles'],['anime-list','My List','list'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Languages','book'],['analytics','Analytics','search'],['guitar','Guitar','music'],['piano','Piano','music'],['mrt','Direction Map','map'],
+  ['sg-drive','SG Drive','map'],
   ['noema','Revi (AI)','sparkles'],['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help'],...(navIsAdmin()?[['admin','Admin','shield']]:[])
 ];
 function navAddablePages(){
@@ -19442,6 +19462,7 @@ function openNavPage(page){
   else if(page==='dance')dancePage();
   else if(page==='courts')courtsPage();
   else if(page==='weather')weatherPage();
+  else if(page==='sg-drive')sgDrivePage();
   else if(page==='cooking')cookingPage();
   else if(page==='ice-breaker')iceBreakerPage();
   else if(page==='board-games')boardGamesPage();
@@ -21339,6 +21360,14 @@ const ACTION_STARTER_CATALOG=[
   ["Black Clover", 2017, 170, "https://cdn.myanimelist.net/images/anime/2/88336.jpg"],
   ["Soul Eater", 2008, 51, "https://cdn.myanimelist.net/images/anime/1071/149486.jpg"]
 ].map(([title,year,episodes,cover])=>({title,year,episodes,type:'TV',media:{cover}}));
+const PAGE_GROUPS={
+  Study:['overview','home','daily-quiz','proj','tracker','timetable','note','files','noema','lang','read','news','learn','mrt'],
+  Games:['anime-play','chess','tcg','puzzles','board-games','sports','ice-breaker','story'],
+  'Cool stuff':['jutsu','fog','booth','dance','karaoke','rhythm','piano','guitar','courts','weather','cooking'],
+  Entertainment:['manga','anime-watch','anime-list','watch-folder'],
+  Account:['analytics','profile','friends','leaderboard','settings','help']
+};
+PAGE_GROUPS['Cool stuff'].push('sg-drive');
 const ADM_USE={rows:null,busy:false,err:'',days:7,who:'all'};
 /*@file frontend/pages/account/sign-in-page.js*/
 /* The website requires Firebase sign-in. The Claude artifact uses its own account. */
@@ -21594,8 +21623,10 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
+    case 'sg-drive':
     case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'daily-quiz': case 'tcg': case 'jutsu': case 'fog': case 'booth': case 'dance': case 'courts': case 'weather': case 'cooking': case 'ice-breaker': case 'board-games': case 'sports': case 'read': case 'news': case 'learn': case 'piano': case 'anime-list': case 'noema': {
       const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage','daily-quiz':'dailyQuizPage',tcg:'tcgPage',jutsu:'jutsuPage',fog:'fogMirrorPage',booth:'photoBoothPage',dance:'dancePage',courts:'courtsPage','ice-breaker':'iceBreakerPage','board-games':'boardGamesPage',sports:'sportsPage',cooking:'cookingPage',read:'dailyReadPage',news:'newsPage',learn:'learnPage',piano:'pianoPage','anime-list':'animeListPage',noema:'noemaPage'};
+      fnMap['sg-drive']='sgDrivePage';
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -22057,6 +22088,7 @@ const ND_PICS=(()=>{
   const shrink=sv('#423b7c','<rect y="166" width="320" height="34" fill="#302a60"/><rect x="77" y="45" width="166" height="110" rx="16" fill="#fff5de"/><rect x="88" y="56" width="144" height="88" rx="9" fill="#276963"/><path fill="#ffc342" d="M144 73v54l44-27z"/><path d="M25 45l32 32M30 77h27V50m238 105-32-32m27 0h-27v27" fill="none" stroke="#ffc342" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>');
   return {'video-shrink':shrink,'nav:video-shrink':shrink,'fun-folder:music':music,'nav:fun-folder:music':music,'nav:piano':keys,'nav:learn':fresh,piano:keys,learn:fresh,'nav:fun-folder:tools':toolbox,'fun-folder:tools':toolbox,'story-open':tale,story:tale,'anime-play':ani,'fun-folder:anime':ani,'nav:fun-folder:anime':ani,booth,dance,'nav:dance':dance,courts:court,'nav:courts':court,'sports':sv4('#14532d','<rect x="20" y="150" width="280" height="90" fill="#16a34a"/><path d="M20 150h280" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="95" cy="110" r="42" fill="#fff"/><path d="M95 68l14 24-14 18-14-18zM60 100l21 10-4 26M130 100l-21 10 4 26M80 146l15-16 15 16" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/><circle cx="215" cy="120" r="34" fill="#111"/><circle cx="206" cy="108" r="5" fill="#64748b"/><circle cx="224" cy="110" r="5" fill="#64748b"/><circle cx="214" cy="126" r="5" fill="#64748b"/><circle cx="268" cy="72" r="14" fill="#fb923c"/>'),'board-games':sv4('#2f5bd8','<rect y="204" width="320" height="36" fill="#1e3f9e"/><rect x="70" y="50" width="180" height="150" rx="14" fill="#3b6cf0"/>'+[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${100+c*30}" cy="${78+r*32}" r="11" fill="${['#ef4444','#facc15','#14b8a6','#a855f7'][(r*5+c)%7]||'#16204a'}"/>`).join('')).join('')),'ice-breaker':talk,'nav:ice-breaker':talk,read,'nav:read':read,news:paper,'nav:news':paper,'anime-list':animeList,'nav:anime-list':animeList,'arc-karaoke':sing,karaoke:sing,ksing:sing,rhythm:sing,chess,tcg:cards,jutsu:cam,fog:mist,puzzles:sudo,guitar:strings,mrt:lines,lang:words,manga:pages,'anime-watch':screen,'restricted-anime-bonus-tab':clips,'watch-folder':clips,analytics:scan,noema:revi,files,note,notes:note,timetable,tracker,proj,home:quiz,overview,'daily-quiz':dailyQuiz,friends,leaderboard:board};
 })();
+ND_PICS['sg-drive']=ND_PICS['nav:sg-drive']=`<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="#0f1b33"/><rect y="138" width="320" height="62" fill="#18212e"/><g fill="#1c2d4a"><rect x="26" y="42" width="24" height="96"/><rect x="58" y="24" width="28" height="114"/><rect x="94" y="56" width="22" height="82"/><rect x="206" y="34" width="20" height="104"/><rect x="232" y="34" width="20" height="104"/><rect x="258" y="34" width="20" height="104"/><rect x="196" y="28" width="90" height="9" rx="4" fill="#38bdf8"/></g><g fill="#ffd478"><rect x="64" y="36" width="6" height="6"/><rect x="74" y="52" width="6" height="6"/><rect x="212" y="54" width="5" height="6"/><rect x="238" y="64" width="5" height="6"/><rect x="264" y="48" width="5" height="6"/></g><polygon points="210,162 320,188 320,145 212,155" fill="#7dd3fc" opacity=".28"/><path fill="#1d55b8" d="M72 152h138c8 0 14-6 14-14l-14-12-34-20H116l-34 22-14 8c-4 2-4 16 4 16z"/><path fill="#0b1220" d="M118 112h54l22 14h-96z"/><circle cx="104" cy="154" r="14" fill="#111"/><circle cx="104" cy="154" r="7" fill="#cfd6e0"/><circle cx="188" cy="154" r="14" fill="#111"/><circle cx="188" cy="154" r="7" fill="#cfd6e0"/><rect x="214" y="138" width="12" height="7" rx="3" fill="#e0f4ff"/><rect x="68" y="138" width="10" height="7" rx="3" fill="#ff2438"/><rect x="46" y="168" width="38" height="4" rx="2" fill="#ff2438" opacity=".6"/><rect x="180" y="170" width="92" height="5" rx="2.5" fill="#e2ad27" opacity=".45"/></svg>`;
 const ndPicture=key=>{const k=String(key||'').replace(/^nav:/,'');return ND_PICS[key]||ND_PICS[k]||ND_PICS[{puz:'puzzles','anime-hub':'anime-play'}[k]]||(/^arc-(sudoku|mines|blocks)/.test(k)?ND_PICS.puzzles:k==='arc-rhythm'?ND_PICS['arc-karaoke']:'')};
 /*@file frontend/pages/new-design/menu.js*/
 /* ---------- NEW DESIGN: sidebar in groups (Study, Fun), Settings and you at the bottom, names under the phone buttons ----------

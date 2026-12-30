@@ -1,5 +1,5 @@
 /* signed out, these open only when the owner turned them on for guests */
-const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','weather','read','news','learn','lang','guitar','mrt','analytics','chess3d','board-games','sports'].includes(view)&&!!window.canAccessView?.(view));
+const guestMayOpen=view=>OPEN_VIEWS.includes(view)||(['tcg','jutsu','fog','booth','dance','ice-breaker','piano','courts','weather','sg-drive','cooking','read','news','learn','lang','guitar','mrt','analytics','chess3d','board-games','sports'].includes(view)&&!!window.canAccessView?.(view));
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false,BACK_AREA='';
@@ -234,6 +234,7 @@ window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',5,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',3,'courtsMount')};
 window.weatherPage=()=>{VIEW='weather';lazyPage('weather',15,'weatherMount')};
+window.sgDrivePage=()=>{VIEW='sg-drive';lazyPage('sg-drive',1,'sgDriveMount')};
 window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',2,'cookingMount')};
 window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',5,'boardGamesMount')};
 window.sportsPage=()=>{VIEW='sports';lazyPage('board-games',5,'boardGamesMount')};

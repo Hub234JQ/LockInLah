@@ -218,6 +218,7 @@ const HELP_CARDS=[
   ['dance','Dance','Cool stuff → Dance → Copy a video → search','Dance',1,'anime'],
   ['courts','Court Finder','Cool stuff → Court Finder → pick a day','Court Finder',1,'anime'],
   ['weather','Weather','Cool stuff → Weather → tap an area or try a disaster','Weather',1,'anime'],
+  ['sgdrive','SG Drive','Cool stuff → SG Drive → pick an area or press Wallpaper','SG Drive',1,'anime'],
   ['cooking','Cooking Guide','Cool stuff → Cooking Guide → paste a video link','Cooking Guide',1,'anime'],
   ['ksing','K Sing','Cool stuff → K Sing → search a song','K Sing',0,'anime'],
   ['rhythm','Rhythm','Cool stuff → K Sing → Rhythm','Anime Rhythm',0,'anime'],
@@ -241,6 +242,7 @@ const HELP_CARDS=[
 ];
 /* pages with no recorded clip yet: show the page's picture instead of a broken image */
 const HELP_NO_CLIP={boardgames:'board-games',sports:'sports',weather:'weather',cooking:'cooking'};
+HELP_NO_CLIP.sgdrive='sg-drive';
 const helpThumb=(clip,end)=>Object.hasOwn(HELP_NO_CLIP,clip)?`<span class="help-art" aria-hidden="true">${typeof ndPicture==='function'&&ndPicture(HELP_NO_CLIP[clip])||''}</span>`:`<img src="assets/help/${clip}${end}" alt="" width="86" height="56" loading="lazy" decoding="async">`;
 function helpClip(name,label){
   if(Object.hasOwn(HELP_NO_CLIP,name))return '';
@@ -273,10 +275,13 @@ const helpDark=()=>{const ink=getComputedStyle(document.body).color.match(/[\d.]
 const helpWhere=(path,page)=>{const where=!areasOn()?path.replace(/^(?:Study|Cool stuff|Entertainment) → /,'Games → '):entOn()?path:path.replace('Entertainment → ','Cool stuff → ');return page?`<button type="button" class="help-go" data-help-go="${esc(page)}">${esc(where)}</button>`:`<p class="help-go">${esc(where)}</p>`};
 /* a guest (not signed in) only sees help for what a guest can open */
 const HELP_GUEST={games:'games',tcg:'tcg',animequiz:'animequiz',chess:'chess',icebreaker:'icebreaker',boardgames:'puzzles',sports:'puzzles',sudoku:'puzzles',mines:'puzzles',blocks:'puzzles',jutsu:'jutsu',fog:'fog',character:'jutsu',booth:'booth',dance:'dance',courts:'courts',weather:'weather',ksing:'ksing',rhythm:'rhythm',piano:'piano',guitar:'guitar',lang:'lang',map:'map',daily:'read',learn:'learn',news:'news'};
+HELP_GUEST.sgdrive='sg-drive';
 const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=signedOutVisitor();return HELP_CARDS.filter(c=>guest?HELP_GUEST[c[0]]&&window.hasPerm?.(HELP_GUEST[c[0]])!==false:!c[3]||pages.has(c[3])).map(c=>c[5]==='media'&&!entOn()?[...c.slice(0,5),'anime']:c)};
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:788,d:'2026-12-31',items:[['new','spark','Look','Every scene now follows the clock: morning, afternoon, evening and night skies','Settings',''],['fix','bolt','Look','The moving scene pauses while the AI is answering and moves slower away from Home, so the site and AI run faster','Settings','','']]},
+{n:787,d:'2026-12-31',items:[['new','map','SG Drive','New 3D live wallpaper: watch a car drive through 10 areas of Singapore (Marina Bay, Orchard, Chinatown, Sentosa, Punggol and more) with wet streets, city lights, traffic and a full-screen Wallpaper mode','Cool stuff → SG Drive','SG Drive','']]},
 {n:786,d:'2026-12-31',items:[['new','spark','Weather','When it rains, the 3D map\'s roads turn dark and shiny, street lights glow on them at night, and the city fills with mist','Weather','','']]},
 {n:785,d:'2026-12-31',items:[['fix','spark','Revi','Revi\'s anime character window now only sends her picture to LockInLah itself','Revi','','']]},
 {n:784,d:'2026-12-31',items:[['fix','spark','Revi','LockInLah starts lighter: Revi\'s big page now loads the first time you open Revi or the chat, not at every start','Revi','','']]},
@@ -770,6 +775,7 @@ function newDay(d){const [y,m,a]=d.split('-').map(Number),t=new Date(),n=Math.ro
 /* What's new is one list for each topic, so everything about the AI sits together. The number is the update it came with */
 const NEW_TOPIC=[['ai','Revi and AI','chat'],['study','Study','book'],['games','Games','gamepad'],['cool','Cool stuff','star'],['ent','Entertainment','film'],['site','Look and menu','palette']];
 const NEW_PAGES={ai:['Revi','Settings — AI'],study:['Quiz','Daily Quiz','Bible','News','Languages','Files','Piano','Learn something new'],games:['Sports','Board Games','Chess','Pocket TCG','Anime Quiz','AI Story','Mines','Ice Breaker','Puzzles'],cool:['Cooking Guide','Weather','Direction Map','Dance','K Sing','Photo Booth','Court Finder','Anime Cam'],ent:['Entertainment','My List (anime and manga)','Manga']};
+NEW_PAGES.cool.push('SG Drive');
 const newTopic=x=>/^(?:Revi|Settings → AI)/.test(x[4])?'ai':Object.keys(NEW_PAGES).find(k=>NEW_PAGES[k].includes(x[5]))||(/^Study/.test(x[4])?'study':x[2]==='Music'?'cool':'site');
 let NEW_OPEN=new Set();
 function helpNews(){
