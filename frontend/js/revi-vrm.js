@@ -824,9 +824,9 @@
     const knee = p => (Math.max(0, Math.sin(p)) ** 1.5 * .7 + .08) * W * T;
     if (lLL) lLL.rotation.x = knee(ph + 1.3); if (rLL) rLL.rotation.x = knee(ph + 1.3 + Math.PI);
     // standing: weight on one leg, the other knee relaxed (switches slowly with the hip sway), feet a little apart
-    const I = 1 - W, lRel = Math.max(0, -shift) * I, rRel = Math.max(0, shift) * I, LO = (ST.legOut ?? .045) * s * I;
-    if (lUL) { lUL.rotation.x -= .08 * lRel; lUL.rotation.z = -LO; } if (rUL) { rUL.rotation.x -= .08 * rRel; rUL.rotation.z = LO; }
-    if (lLL) lLL.rotation.x += .2 * lRel; if (rLL) rLL.rotation.x += .2 * rRel;
+    const I = 1 - W, lRel = Math.max(0, -shift) * I, rRel = Math.max(0, shift) * I, LO = (ST.legOut ?? .06) * s * I;
+    if (lUL) { lUL.rotation.x -= .14 * lRel + .04 * I; lUL.rotation.z = -LO; } if (rUL) { rUL.rotation.x -= .14 * rRel + .04 * I; rUL.rotation.z = LO; }
+    if (lLL) lLL.rotation.x += .34 * lRel + .09 * I; if (rLL) rLL.rotation.x += .34 * rRel + .09 * I; // soft knees, never locked straight (v781)
     const lFt = B('leftFoot'), rFt = B('rightFoot'); if (lFt) { lFt.rotation.x = -(lLL?.rotation.x || 0) * .45; lFt.rotation.z = LO; } if (rFt) { rFt.rotation.x = -(rLL?.rotation.x || 0) * .45; rFt.rotation.z = -LO; }
     // VRM 0.x bones face the other way (armSign 1): turns about x and z come out mirrored, so knees bent forward. Flip them (v777)
     if (ST.armSign === 1) for (const b of [lUL, rUL, lLL, rLL, lFt, rFt]) if (b) { b.rotation.x = -b.rotation.x; b.rotation.z = -b.rotation.z; }
