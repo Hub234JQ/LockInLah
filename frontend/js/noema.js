@@ -1468,7 +1468,8 @@ body.noe-on #lil-global-top{display:none!important}
 #noe .noe-fchip img{width:44px;height:32px;object-fit:cover;border-radius:7px}#noe .noe-fchip>span{flex:none;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #noe .noe-fchip .noe-ic{width:26px;height:26px;min-width:26px;min-height:26px;padding:0;border:0!important;background:#ffffff14!important;border-radius:50%!important}
 #noe .noe-fdir{cursor:pointer;padding:4px 12px}#noe .noe-fdir em{font-style:normal;font-weight:700;color:var(--acc,#ff9a6b)}#noe .noe-fdir:hover{border-color:#ffffff4d}
-@media(min-width:641px){#noe .noe-bar{position:relative}#noe .noe-bar .noe-modes{margin:0!important;padding:0 2px 0 0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px;flex:none;align-self:center}#noe .noe-bar .noe-mode{width:36px;height:36px;min-height:36px;padding:0!important;justify-content:center;border-radius:50%!important}#noe .noe-bar .noe-mode span{display:none}#noe:has(.noe-bar .noe-modes) .noe-stat{display:none}}
+@media(max-width:640px){#noe .noe-bar{gap:3px!important;padding:4px!important}#noe .noe-bar>.noe-ic{width:38px!important;height:38px!important;min-width:38px!important;flex:none}#noe .noe-bar .noe-modes{gap:0!important;padding:0!important}#noe .noe-bar .noe-mode{width:32px!important;height:32px!important;min-height:32px!important}#noe .noe-bar textarea{min-width:0;flex:1}#noe .noe-bar textarea:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(min-width:0px){#noe .noe-bar{position:relative}#noe .noe-bar .noe-modes{margin:0!important;padding:0 2px 0 0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px;flex:none;align-self:center}#noe .noe-bar .noe-mode{width:36px;height:36px;min-height:36px;padding:0!important;justify-content:center;border-radius:50%!important}#noe .noe-bar .noe-mode span{display:none}#noe:has(.noe-bar .noe-modes) .noe-stat{display:none}}
 /* short by default (owner): the first lines only, the list folded away; tap the answer for all of it */
 #noe .noe-words .noe-reply{cursor:pointer}
 #noe .noe-words .noe-reply:not(.open) .noe-say{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -2776,7 +2777,7 @@ body.noe-on #lil-global-top{display:none!important}
     if (savedPrivate() && resumePrivate()) { $('.noe-bar textarea').focus(); return; }
     S.session = openPrivate();
     showAnswer('', 'Private chat on. LM Studio only, kept on this device until you end it.', true);
-    ideas(['Media help']); setMode('idle'); $('.noe-bar textarea').focus();
+    ideas(smartIdeas().slice(0, 2)); setMode('idle'); $('.noe-bar textarea').focus(); // same suggestions as a normal chat
   }
   // Use the regular input, reply area and microphone. Keep the short context in RAM only.
   function playResult(item) {
@@ -3763,7 +3764,7 @@ body.noe-on #lil-global-top{display:none!important}
       const w = $('.noe-words'), pic = $('.noe-picture'); if (w && window.MutationObserver) { new MutationObserver(() => { sideCheck(); fadeLater(); }).observe(w, { childList: true, subtree: true, characterData: true }); if (pic) new MutationObserver(sideCheck).observe(pic, { attributes: true, attributeFilter: ['hidden'], childList: true }); }
       if (pic && window.ResizeObserver) new ResizeObserver(sideCheck).observe(pic); if (window.ResizeObserver) new ResizeObserver(sideCheck).observe(root); }
     addEventListener('revi-wiped', () => { if (!root.isConnected) return; S.chat = []; store(S.key, S.chat); drawLog(); const w = $('.noe-words'); if (w) w.innerHTML = ''; }, { once: true }); // Delete all chats in Revi's memory
-    { const wide = matchMedia('(min-width:641px)'), seat = () => { const m = $('.noe-modes'), bar = $('.noe-bar'), stat = $('.noe-stat'); if (!m || !bar) return; if (wide.matches) bar.insertBefore(m, bar.querySelector('.noe-send')); else stat?.before(m); }; seat(); wide.addEventListener?.('change', seat); } // one bar: type, modes and send together
+    { const wide = matchMedia('(min-width:641px)'), seat = () => { const m = $('.noe-modes'), bar = $('.noe-bar'), stat = $('.noe-stat'); if (!m || !bar) return; bar.insertBefore(m, bar.querySelector('.noe-send')); }; seat(); wide.addEventListener?.('change', seat); } // one bar on every screen: type, modes and send together (same on phones, owner 30 Dec 2026)
     ultraCss(); S.pilot = false; window.reviFlow?.mount(root); micWatch(); status(); window.reviMemory?.limit?.().then(memRing).catch(() => {});
     if (!window.__noeSpace) { window.__noeSpace = 1; document.addEventListener('keydown', e => { if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !document.getElementById('noe') || e.target.closest?.('input,textarea,select,button,a,summary,[contenteditable],[role=menu],.noe-draw')) return; if (CFG.textOnly || (S.mode !== 'idle' && S.mode !== 'error')) return; e.preventDefault(); listen(); }); } // Space = start listening
     S.audioStarted=releaseReply;
