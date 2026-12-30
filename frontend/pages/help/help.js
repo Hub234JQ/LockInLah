@@ -280,6 +280,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:790,d:'2026-12-31',items:[['new','spark','Look','Settings > Look > Scene has Time of day buttons (Auto, Morning, Afternoon, Evening, Night) to try each sky','Settings','','']]},
 {n:788,d:'2026-12-31',items:[['new','spark','Look','Every scene now follows the clock: morning, afternoon, evening and night skies','Settings',''],['fix','bolt','Look','The moving scene pauses while the AI is answering and moves slower away from Home, so the site and AI run faster','Settings','','']]},
 {n:787,d:'2026-12-31',items:[['new','map','SG Drive','New 3D live wallpaper: watch a car drive through 10 areas of Singapore (Marina Bay, Orchard, Chinatown, Sentosa, Punggol and more) with wet streets, city lights, traffic and a full-screen Wallpaper mode','Cool stuff → SG Drive','SG Drive','']]},
 {n:786,d:'2026-12-31',items:[['new','spark','Weather','When it rains, the 3D map\'s roads turn dark and shiny, street lights glow on them at night, and the city fills with mist','Weather','','']]},

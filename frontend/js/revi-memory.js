@@ -32,17 +32,38 @@
   const SECRET_SHAPE = /\bsk-[\w-]{8,}|\bAIza[\w-]{10,}|\bgh[pousr]_[A-Za-z0-9]{10,}|\bxox[abp]-[\w-]{8,}|\beyJ[\w-]{10,}\.|\b[STFGM]\d{7}[A-Z]\b|\b(?:\d[ -]?){13,19}\b|\b\d{6}\b.*\b(?:code|otp)\b/i;
   const secret = t => SECRET.test(t) || SECRET_SHAPE.test(t);
   function learn(t, by = 'me') {
-    t = short(t, 160).replace(/^[-*•\s]+/, '').replace(/[.\s]+$/, ''); if (t.length < 4 || window.reviSession?.explicit.test(t)) return false; if (secret(t)) return false;
+    t = short(t, 420).replace(/^[-*•\s]+/, '').replace(/[.\s]+$/, ''); if (t.length < 4 || window.reviSession?.explicit.test(t)) return false; if (secret(t)) return false;
     const l = facts(); if (l.some(f => same(f.t) === same(t))) return true;
     l.unshift({ id: id(), t: t[0].toUpperCase() + t.slice(1), at: Date.now(), by }); while (l.length > 80) l.splice(l.findLastIndex(f => f.by === 'ai') >= 0 ? l.findLastIndex(f => f.by === 'ai') : l.length - 1, 1); return put(FACTS, l);
   }
-  /* "remember that I ...", "what do you know about me", "forget that ...": answered here, without an AI */
+  /* "remember that I ...", "fyi ...", "take note: ...", "for info only ...": answered here, without an AI */
+  const INFO_ONLY = /\b(?:for info only|info only|just for info|just info|fyi|for your info|for reference|for future(?: reference| use)?|for later|for next time|next time\b|in future|from now on|going forward|keep in mind|bear in mind|take note|not (?:making|building|doing|starting) (?:it |this )?(?:now|yet)|don['’]?t (?:make|build|start|do|run) (?:it |this |anything )?(?:yet|now)|no need to (?:make|build|start|do)|just (?:remember|remeber|rember|save|note|keep|telling|sharing|letting you know)|whenever i (?:want to|ask|say|make|build|create|start))\b/i;
+  const TELL_RE = /^(?:(?:please|pls|hey|hi|revi|can you|could you|would you)[, ]+)*(?:remem?ber|remeber|rember|keep in mind|bear in mind|don['’]?t forget|take note(?: of)?|jot down|bookmark|memor[iz]se|save|store|note|fyi|just letting you know|just telling you)(?:\s+(?:that|this|the following)\b)?(?:\s+(?:for|as|about|down))?\s*[:,]?\s+(?!to\b|when\b|how\b|what\b|the time\b|last\b|me\b)(\S[\s\S]{2,})$/i;
+  const CORRECTION_RE = /\b(?:no,?\s*i\s+meant|that['’]?s\s+wrong|wrong\b|not\s+what\s+i\s+(?:asked|meant|wanted)|i\s+didn['’]?t\s+(?:ask|mean|want)|stop\s+(?:doing|saying|showing|suggesting|proposing)|don['’]?t\s+(?:do|suggest|propose|make|build|say)\b|not\s+making\s+(?:it\s+)?now|for\s+info\s+only|too\s+(?:slow|long|manual|messy|confusing|cluttered)|i\s+already\s+(?:said|told)|i\s+told\s+you|you\s+missed|still\s+(?:broken|buggy|wrong|slow))\b/i;
+  const PREF_HINT = /\b(?:don['’]?t|never|always|prefer|stop|keep it|short|simple|brief|for info only|not making)\b/i;
   function told(q) {
-    q = String(q || '').trim(); let m = q.match(/^(?:(?:please|hey|hi|revi|can you|could you)[, ]+)*(?:remember|keep in mind|don['’]?t forget)(?:\s+(?:that|this)\b)?\s*[:,]?\s+(?!to\b|when\b|how\b|what\b|the time\b|last\b|me\b)(\S.{2,})$/is);
-    if (m && !/\?$/.test(q)) { const t = m[1].replace(/\s+/g, ' '); return secret(t) ? 'I will not keep passwords, keys, codes or card numbers. Keep them in a password manager.' : learn(t) ? `Okay, I will remember this: ${short(t, 160)}` : 'I cannot keep that.'; }
+    q = String(q || '').trim();
+    if (!q || /\?\s*$/.test(q)) {
+      if (/^(?:what|tell me what) (?:do|did|can) you (?:know|remember|keep) (?:about|of) me\W*$/i.test(q)) { const l = facts(); return l.length ? 'This is what I know about you:\n' + l.slice(0, 40).map(f => '- ' + f.t).join('\n') + '\n\nPress the ring at the top to delete one.' : 'Nothing yet. Tell me with “remember that …”, for example your course or a goal.'; }
+      return '';
+    }
+    let m = q.match(TELL_RE);
+    if (!m && INFO_ONLY.test(q) && q.length >= 10) m = [q, q];
+    if (m) { const t = m[1].replace(/\s+/g, ' ').trim(); return secret(t) ? 'I will not keep passwords, keys, codes or card numbers. Keep them in a password manager.' : learn(t) ? `Okay, I will remember this (info only): ${short(t, 200)}` : 'I cannot keep that.'; }
     if (/^(?:what|tell me what) (?:do|did|can) you (?:know|remember|keep) (?:about|of) me\W*$/i.test(q)) { const l = facts(); return l.length ? 'This is what I know about you:\n' + l.slice(0, 40).map(f => '- ' + f.t).join('\n') + '\n\nPress the ring at the top to delete one.' : 'Nothing yet. Tell me with “remember that …”, for example your course or a goal.'; }
     if (m = q.match(/^(?:please )?forget (?:that |about )?(\S.{2,})$/i)) { const w = words(m[1]), f = facts().find(x => w.length && w.filter(v => words(x.t).includes(v)).length >= Math.max(1, w.length * .6)); if (f) { forget(f.id); return `Forgotten: ${f.t}`; } }
     return '';
+  }
+  /* automatically log natural corrections from chat so revi-grow improves without manual thumbs-down clicks */
+  function noteCorrection(q, prevQ, prevA) {
+    const s = String(q || '').trim();
+    if (s.length < 5 || s.length > 500 || !CORRECTION_RE.test(s) || (!prevQ && !prevA)) return false;
+    const RATE_KEY = 'rq-revi-rate', pq = short(prevQ || '', 260), pa = short(prevA || '', 1500);
+    const list = (Array.isArray(get(RATE_KEY, [])) ? get(RATE_KEY, []) : []).filter(r => !(r && r.q === pq && r.a === pa));
+    list.unshift({ q: pq, a: pa, v: 'down', why: short(s, 240), at: Date.now(), auto: 1 });
+    put(RATE_KEY, list.slice(0, 60));
+    if (get(LEARN, true) !== false && PREF_HINT.test(s) && !secret(s)) learn(s, 'ai');
+    return true;
   }
   const forget = x => put(FACTS, facts().filter(f => f.id !== x));
   const STOP = new Set('about after again also because been before being could does doing down each explain from give have help here how into just know like make many mean more most much need only other over please same should show some such tell than that their them then there these they thing think this those very want was were what when where which while will with would write your you the and for are can did not but has had its our out who why use used using example difference between'.split(' '));
@@ -181,5 +202,5 @@
   const markdown = l => '# Chats with Revi\n\n' + l.map(t => `## ${short(t.t || t.turns[0].q, 120)}\n\n${new Date(t.at).toLocaleString('en-SG')}\n\n` + t.turns.map(x => `### ${short(x.q, 300)}\n\n${x.a}${x.src?.some(s => s.u) ? '\n\n' + x.src.map((s, i) => s.u ? `${i + 1}. [${s.t.replace(/[[\]]/g, '')}](${s.u})` : `${i + 1}. ${s.t}`).join('\n') : ''}`).join('\n\n')).join('\n\n---\n\n') + '\n';
 
   addEventListener('lil-sync', e => { if (e.detail?.some?.(x => x === GONE || x === DAYS)) cache = null; });
-  window.reviMemory = { wipe, secret, tokens, limit, facts, learn, told, forget, about, all, fresh, erase, save, gather, drop, recall, earlier, compact, later, wait, said, voiceNotes, voiceEnd: () => { voice = null; }, used: u => share(u || {}).part, voiceId: () => voice?.id || '', voiceTalk: () => voice, voiceUse: () => window.reviMemory.lastUse || (() => { const l = voice?.turns.slice(LIMIT?.local === false ? -6 : -2) || []; return { rules: 420, you: tokens(about(voice?.turns.at(-1)?.q || '')), sum: tokens(voice?.sum), chat: tokens(l.map(t => line(t, 900)).join('')), room: LIMIT?.local === false ? 4000 : 2000 }; })(), meter, ring, share, pct, panel, markdown, get size() { return LIMIT?.size || 8192; } };
+  window.reviMemory = { wipe, secret, tokens, limit, facts, learn, told, noteCorrection, forget, about, all, fresh, erase, save, gather, drop, recall, earlier, compact, later, wait, said, voiceNotes, voiceEnd: () => { voice = null; }, used: u => share(u || {}).part, voiceId: () => voice?.id || '', voiceTalk: () => voice, voiceUse: () => window.reviMemory.lastUse || (() => { const l = voice?.turns.slice(LIMIT?.local === false ? -6 : -2) || []; return { rules: 420, you: tokens(about(voice?.turns.at(-1)?.q || '')), sum: tokens(voice?.sum), chat: tokens(l.map(t => line(t, 900)).join('')), room: LIMIT?.local === false ? 4000 : 2000 }; })(), meter, ring, share, pct, panel, markdown, get size() { return LIMIT?.size || 8192; } };
 })();
