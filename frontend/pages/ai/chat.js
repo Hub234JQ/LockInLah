@@ -677,7 +677,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     }
     if(m.bigger&&!ASKING&&m===CHAT.m.at(-1)&&CHAT.m.at(-2)?.role==='user'){const c=document.createElement('button');c.className='mcopy';c.textContent='Ask the bigger model';c.title='A more careful answer. It takes about 30 seconds to load first.';c.addEventListener('click',e=>{e.stopPropagation();document.getElementById('askin').value=CHAT.m.at(-2).content;ASK_BIG=true;ask()});d.appendChild(c)}
     if(m.rf&&!m.pending)window.reviFiles?.draw(d,m.rf,{scope:rfScope(),send:rfSend,done:()=>{if(m===CHAT.m.at(-1))chatFollow()}});
-    if(m.act&&!m.pending&&window.reviActions?.cardHTML){const wrap=document.createElement('div');wrap.innerHTML=window.reviActions.cardHTML(m.act);if(wrap.firstElementChild)d.appendChild(wrap.firstElementChild)}
+    if(m.act&&!m.pending&&window.reviActions?.cardHTML){const wrap=document.createElement('div');wrap.innerHTML=(window.reviAgent||window.reviActions).cardHTML(m.act,{bare:true});if(wrap.firstElementChild)d.appendChild(wrap.firstElementChild)}
     if(m.pic||m.drawing)d.appendChild(chpicCard(m));
     if(Array.isArray(m.imgs)&&m.imgs.length&&!m.pending){
       const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px';
@@ -1370,7 +1370,7 @@ async function chatAnswer(spokenText){
   }
   /* New design: what the app already knows is answered at once, without AI */
   if(typed&&!att.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!rfPass&&window.reviActions){
-    const actRes=window.reviActions.handle(typed);
+    const actRes=window.reviAgent?await window.reviAgent.handle(typed):window.reviActions.handle(typed); // app actions: open, quiz, remind, revise...
     if(actRes){
       const chat=CHAT,uMsg={role:'user',content:typed,time:Date.now(),where:ASKQ.where},aMsg={role:'assistant',content:actRes.message||actRes.question||'',act:actRes,foot:'LockInLah action',time:Date.now(),where:ASKQ.where,sortTime:uMsg.time};
       chat.m.push(uMsg,aMsg);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}

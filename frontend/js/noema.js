@@ -2434,13 +2434,13 @@ body.noe-on #lil-global-top{display:none!important}
     }
     if (!image && !fileText && !folderText && command(q)) return;
     if (!image && !fileText && !folderText && window.reviActions) {
-      const actRes = window.reviActions.handle(q);
+      const actRes = window.reviAgent ? await window.reviAgent.handle(q) : window.reviActions.handle(q); // app actions: open, quiz, remind, revise...
       if (actRes) {
         const msg = actRes.message || actRes.question || '';
         S.chat.push({ role: 'user', content: q, ...(S.newTopic ? { newTopic: true } : {}) }, { role: 'assistant', content: msg });
         S.newTopic = false; S.chat = S.chat.slice(-40); store(S.key, S.chat); drawLog();
         showAnswer(q, msg, true);
-        const w = $('.noe-words'); if (w && window.reviActions.cardHTML) w.insertAdjacentHTML('beforeend', window.reviActions.cardHTML(actRes));
+        const w = $('.noe-words'); if (w) w.insertAdjacentHTML('beforeend', (window.reviAgent || window.reviActions).cardHTML(actRes, { bare: true }));
         return;
       }
     }

@@ -1754,7 +1754,7 @@ async function chatAnswer(spokenText){
   }
   /* New design: what the app already knows is answered at once, without AI */
   if(typed&&!att.length&&!hasLinkedFolder&&!ASKING&&ASKQ&&!ASKQ.tk&&!rfPass&&window.reviActions){
-    const actRes=window.reviActions.handle(typed);
+    const actRes=window.reviAgent?await window.reviAgent.handle(typed):window.reviActions.handle(typed); // app actions: open, quiz, remind, revise...
     if(actRes){
       const chat=CHAT,uMsg={role:'user',content:typed,time:Date.now(),where:ASKQ.where},aMsg={role:'assistant',content:actRes.message||actRes.question||'',act:actRes,foot:'LockInLah action',time:Date.now(),where:ASKQ.where,sortTime:uMsg.time};
       chat.m.push(uMsg,aMsg);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
@@ -2191,4 +2191,4 @@ async function gen(mix){
 }
 ;({ptDay,usage,aiHeaderBtnHTML,aiTodayLine,requestSignal,gemQuick,geminiSearch,aiUnfiltered,mShort,mName,makeProv,lmsWhy,lmsWarm,lmsPreRead,makeLMStudio,forgetDiscovery,lmsReady,lmStudioSettings,findLMStudioModels,testLMStudio,openSub,lapDrop,lapWho,lapWhoCap,lapAsleep,lmsHere,lapAdopt,lapAdminName,lapAnswer,lapRelay,lapFetch,lmsFetch,lapPick,lapLeave,lapHintHTML,estGet,waitStart,waitEnd,waitHTML,drawWait,curModel,modelSel,saveChatSize,closeChatSideAvatar,chatClose,toggleChatSideAvatar,openReviMode,openReviPage,reviBubble,questionToChat,mistakesToChat,openChatThread,validChatMessage,keepChatMessage,writeChat,chatSave,clearQuestionChats,md,chCopy,chatWhen,deleteShownChats,chatFollow,ansSave,ansGet,ansUI,stripHtml,mgHostIs,safeMediaUrl,reviCollectSiteData,reviCollectUserWork,chImg,rfScope,rfSend,chFolder,chLinkFolder,chBrowseFolder,chDrop,chAttAdd,chAttDraw,askBase,miniReply,ask,chatVoice,chvSpeak,chpicCard,parseQs,mixTotal,mixFields,selectedMix,questionMixPrompt,questionType,avoidQuestions,mixQuestions,webTabs,webQuizPage,generateWebQuiz,askJson,errMsg,genBox,confirmGeneration,cancelGeneration,gen})
 //# sourceURL=lil-part-ai.js
-/*v=0ed3e3db86*/
+/*v=c75422c968*/
