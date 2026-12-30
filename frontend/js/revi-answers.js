@@ -349,6 +349,7 @@ QUESTION\n${t.q}`;
     }
     const wantFile = !redo && window.reviFiles?.wants(scope, q, picked);
     const hasFolder = !!window.reviFiles?.getFolder?.(scope);
+    if (T?.turns?.length) { const lt = T.turns.at(-1); if (lt?.q || lt?.a) M()?.noteCorrection?.(q, lt.q || '', lt.a || ''); }
     const told = !picked.length && !wantFile && !hasFolder ? M()?.told(q) : null, sum = told || (!picked.length && !wantFile && !hasFolder ? window.aiFacts?.sum?.(q) : null); M()?.wait(); void M()?.limit();
     const t = redo || { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q: shownQ }; Object.assign(t, { a: '', src: [], next: [], chips: '', err: '', off: false, by: '', rf: null, fileUsed: !!picked.length, folderUsed: false, k: kindOf(q, before), focus: placeOf(q, kindOf(q, before)), deep: redo ? !!redo.deep : o.deep, at: Date.now(), steps: {} });
     if (!redo) { T.turns.push(t); FILES = []; } S.tab[t.id] = 'a'; wait = ''; live = t; page = 'thread'; sessionStorage.setItem(OPEN, T.id); draw(); elOf(t.id)?.scrollIntoView({ block: 'start' });

@@ -20,3 +20,22 @@ test('ordinary facts are still kept',()=>{
     assert.equal(m.learn(t),true,t);
   assert.equal(m.facts().length,5);
 });
+test('natural and Singlish remember/info-only phrasings work and still block secrets',()=>{
+  const m=load();
+  for(const q of ['can you remeber this for game dev: free tools only','fyi i prefer short answers','take note: next time keep it simple','not making it now, for info only: 3 levels'])
+    assert.match(m.told(q),/Okay, I will remember this/,q);
+  assert.match(m.told('fyi my password is hunter22'),/will not keep passwords/);
+  assert.equal(m.facts().length,4);
+});
+test('natural corrections are logged automatically without manual thumbs-down',()=>{
+  const store=new Map(),localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+  const g={localStorage,console,setTimeout,clearTimeout,Date,Math,JSON,Promise,Map,Set,indexedDB:undefined,document:{addEventListener(){}},addEventListener(){}};g.window=g;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../frontend/js/revi-memory.js'),'utf8'),g);
+  assert.equal(g.reviMemory.noteCorrection('hello','hi','hey'),false);
+  assert.equal(g.reviMemory.noteCorrection('no, I meant short answers only','explain PCA','long answer...'),true);
+  const saved=JSON.parse(store.get('rq-revi-rate')||'[]');
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].v,'down');
+  assert.equal(saved[0].auto,1);
+  assert.ok(g.reviMemory.facts().some(f=>/short answers/i.test(f.t)));
+});

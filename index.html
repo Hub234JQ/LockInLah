@@ -13155,7 +13155,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=787; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=788; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17920,7 +17920,7 @@ window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadS
 if(document.readyState==='complete')setTimeout(window.reviExtras,0);else addEventListener('load',()=>setTimeout(window.reviExtras,0),{once:true});
 /* Revi's own page (talking page, answers page, flowchart, research board, web look-up) is big, so it loads the first time
    Revi or the chat is opened, not at start. Callers use window.reviTalk?.(), window.reviSpeech?. and so on, or wait for reviCore(). */
-const REVI_CORE=['revi-flow.js?v=35','revi-research.js?v=6','noema.js?v=167','revi-search.js?v=8','revi-answers.js?v=17'].map(f=>'./frontend/js/'+f);
+const REVI_CORE=['revi-flow.js?v=35','revi-research.js?v=6','noema.js?v=168','revi-search.js?v=8','revi-answers.js?v=18'].map(f=>'./frontend/js/'+f);
 let reviCoreP=null;
 window.reviCore=()=>reviCoreP||=REVI_CORE.reduce((p,src)=>p.then(()=>loadScriptOnce(src)),Promise.resolve()).catch(e=>{reviCoreP=null;throw e});
 if(typeof window.noemaPage!=='function'){const stub=(...a)=>{app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening Revi…</p></div>';window.reviCore().then(()=>{if(window.noemaPage!==stub&&VIEW==='noema')window.noemaPage(...a)},()=>{app.innerHTML='<div class="gm-page"><p>Revi could not load. Check your internet, then try again.</p></div>'})};window.noemaPage=stub}
@@ -23225,7 +23225,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/gmail-reader.js?v=3" defer></script>
 <script src="./frontend/js/revi-session.js?v=27" defer></script>
 <script src="./frontend/js/revi-models.js?v=5" defer></script>
-<script src="./frontend/js/revi-memory.js?v=5" defer></script>
+<script src="./frontend/js/revi-memory.js?v=6" defer></script>
 <script src="./frontend/js/revi-routines.js?v=1" defer></script>
 <script src="./frontend/js/revi-schedule.js?v=3" defer></script>
 <script src="./frontend/js/revi-companion.js?v=3" defer></script>

@@ -2078,6 +2078,7 @@ body.noe-on #lil-global-top{display:none!important}
     const t = plain(q); let m;
     if (S.ask) { if (/^(yes|yeah|yep|ya|ok|okay|sure|do it|confirm|correct)\b/.test(t)) { answerAsk(true); return true; } if (/^(no|nope|nah|cancel|dont|don t|never mind)\b/.test(t)) { answerAsk(false); return true; } S.ask = null; }
     if (m = q.match(/\bi mean,? (\S.*)$/i)) return command(m[1]); // "stop the music I mean what can you do": the last part is what they want
+    if (S.chat.length >= 2) { const pu = S.chat.findLast(x => x.role === 'user'), pa = S.chat.findLast(x => x.role === 'assistant'); if (pu || pa) window.reviMemory?.noteCorrection?.(q, pu?.content || '', pa?.content || ''); }
     const kept = window.reviMemory?.told(q); if (kept) { say(kept.replace('Press the ring at the top to delete one.', 'You can delete one in Settings, Memory.'), IDEAS, '承知しました。'); return true; }
     const estimate = projection(q);
     const sure = estimate?.text || window.aiFacts?.sum(q) || daysTo(t); // sums and dates are worked out here, because AI often gets them wrong
@@ -3202,7 +3203,7 @@ body.noe-on #lil-global-top{display:none!important}
   /* thumbs on each reply and the built-in self-check (owner asked): kept on this device only, copied for the AI team by hand */
   const RATE_KEY = 'rq-revi-rate', rates = () => { try { return JSON.parse(localStorage.getItem(RATE_KEY) || '[]'); } catch { return []; } };
   const THUMB = d => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${d ? ' style="transform:scale(1,-1)"' : ''}><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zm0 0 4-8a2.5 2.5 0 0 1 2.5 2.5V8h5.2a2 2 0 0 1 2 2.3l-1.4 9a2 2 0 0 1-2 1.7H7"/></svg>`;
-  const rateHTML = () => `<div class="noe-rate" role="group" aria-label="Was this answer good?"><button type="button" data-noe="rate" data-v="up" aria-pressed="false" title="Good answer" aria-label="Good answer">${THUMB(false)}</button><button type="button" data-noe="rate" data-v="down" aria-pressed="false" title="Bad answer: saves it for the AI team to fix" aria-label="Bad answer">${THUMB(true)}</button><small class="noe-rate-msg" aria-live="polite"></small></div>`;
+  const rateHTML = () => '';
   function checkHTML() {
     const bad = rates().filter(r => r.v === 'down').length, last = S.check;
     return `<p class="noe-hint">Self-check asks Revi ${window.reviSelfCheck?.CASES?.length || 'about 30'} everyday questions on this laptop, with no AI, and shows any it gets wrong.</p><div class="noe-row"><button type="button" class="noe-chip" data-noe="selfcheck">Run self-check</button></div><div class="noe-check-out">${last ? checkOut(last) : ''}</div>`
