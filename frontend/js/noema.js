@@ -239,6 +239,15 @@
     .replace(/^\s*[-*•]\s+/gm, '').replace(/[*_#>~\x60|]/g, ' ').replace(/([^.!?:])\n+/g, '$1. ').replace(/\s+/g, ' ').trim();
   window.reviSpeech={
     enabled:()=>CFG.voice,
+    /* get the voice ready when Quick chat opens, so the first reply speaks without the model-loading wait (v777) */
+    warm(){
+      if(CFG.textOnly||!CFG.voice||document.hidden||V.root)return;
+      try{
+        if(usingEnglish())window.reviVox?.warmEnglish(pickVoice(),CFG.rate);
+        else if(usingVox()){const preset=style();window.reviVox?.warmGreeting(pickVoice(),CFG.rate*Math.max(1,preset.rate),preset.pitch,S.chat.length>0)}
+        else speechSynthesis?.getVoices?.();
+      }catch{}
+    },
     /* speak while the answer is still being written: each finished sentence is read as soon as it arrives.
        push(textSoFar) as it grows, end(finalText) when done; null when this cannot stream (Japanese needs the whole answer to translate) */
     stream(onStart){
@@ -577,7 +586,7 @@
     if (vrmLoader) return vrmLoader;
     vrmLoader = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = './frontend/js/revi-vrm.js?v=24';
+      s.src = './frontend/js/revi-vrm.js?v=25';
       s.onload = () => ok(window.reviVrm);
       s.onerror = () => { s.remove(); vrmLoader = null; no(Error('Could not load 3D VRM viewer.')); };
       document.head.append(s);

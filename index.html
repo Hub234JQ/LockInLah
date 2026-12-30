@@ -6643,7 +6643,7 @@ const normalizeCode=function(){return lilPartNeed('quiz').normalizeCode.apply(th
 function looksLikeCode(){return lilPartNeed('quiz').looksLikeCode.apply(this,arguments)}
 function hasProse(){return lilPartNeed('quiz').hasProse.apply(this,arguments)}
 function compareCode(){return lilPartNeed('quiz').compareCode.apply(this,arguments)}
-LIL_PARTS.set('ai','./frontend/parts/ai.js?v=c75422c968');
+LIL_PARTS.set('ai','./frontend/parts/ai.js?v=825b50ceda');
 const ptDay=function(){return lilPartNeed('ai').ptDay.apply(this,arguments)}
 function usage(){return lilPartNeed('ai').usage.apply(this,arguments)}
 function aiHeaderBtnHTML(){return lilPartNeed('ai').aiHeaderBtnHTML.apply(this,arguments)}
@@ -11009,7 +11009,7 @@ function chatUI(){
   if(!fab){
     fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
     fab.textContent='AI';
-    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-aifab');fab.title='Tap to open. Drag to move.';
   }
   if(!calc){
@@ -23159,7 +23159,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-flow.js?v=35" defer></script>
 <script src="./frontend/js/revi-research.js?v=6" defer></script>
 <script src="./frontend/js/revi-companion.js?v=3" defer></script>
-<script src="./frontend/js/noema.js?v=165" defer></script>
+<script src="./frontend/js/noema.js?v=166" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
 <script src="./frontend/js/revi-answers.js?v=17" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>

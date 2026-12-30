@@ -778,7 +778,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=24';
+    s.src='./frontend/js/revi-vrm.js?v=25';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -970,7 +970,7 @@ function reviBubble(){
 function questionToChat(text){
   if(!SAMPLE||ASKING||!text)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   t.value=text;ask();
@@ -978,7 +978,7 @@ function questionToChat(text){
 function noteToChat(it){
   if(!it||!SAMPLE||ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   const body=it.desc?`\n\n${it.desc}`:'';
@@ -989,7 +989,7 @@ function mistakesToChat(){
   if(!SAMPLE)return aiExport();
   if(ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   t.value='Go through the quiz questions I got wrong. Explain each mistake simply and tell me what to revise first.';MISTAKES_NEXT=true;ask();
@@ -2191,4 +2191,4 @@ async function gen(mix){
 }
 ;({ptDay,usage,aiHeaderBtnHTML,aiTodayLine,requestSignal,gemQuick,geminiSearch,aiUnfiltered,mShort,mName,makeProv,lmsWhy,lmsWarm,lmsPreRead,makeLMStudio,forgetDiscovery,lmsReady,lmStudioSettings,findLMStudioModels,testLMStudio,openSub,lapDrop,lapWho,lapWhoCap,lapAsleep,lmsHere,lapAdopt,lapAdminName,lapAnswer,lapRelay,lapFetch,lmsFetch,lapPick,lapLeave,lapHintHTML,estGet,waitStart,waitEnd,waitHTML,drawWait,curModel,modelSel,saveChatSize,closeChatSideAvatar,chatClose,toggleChatSideAvatar,openReviMode,openReviPage,reviBubble,questionToChat,mistakesToChat,openChatThread,validChatMessage,keepChatMessage,writeChat,chatSave,clearQuestionChats,md,chCopy,chatWhen,deleteShownChats,chatFollow,ansSave,ansGet,ansUI,stripHtml,mgHostIs,safeMediaUrl,reviCollectSiteData,reviCollectUserWork,chImg,rfScope,rfSend,chFolder,chLinkFolder,chBrowseFolder,chDrop,chAttAdd,chAttDraw,askBase,miniReply,ask,chatVoice,chvSpeak,chpicCard,parseQs,mixTotal,mixFields,selectedMix,questionMixPrompt,questionType,avoidQuestions,mixQuestions,webTabs,webQuizPage,generateWebQuiz,askJson,errMsg,genBox,confirmGeneration,cancelGeneration,gen})
 //# sourceURL=lil-part-ai.js
-/*v=c75422c968*/
+/*v=825b50ceda*/

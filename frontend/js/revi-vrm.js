@@ -828,6 +828,8 @@
     if (lUL) { lUL.rotation.x -= .08 * lRel; lUL.rotation.z = -LO; } if (rUL) { rUL.rotation.x -= .08 * rRel; rUL.rotation.z = LO; }
     if (lLL) lLL.rotation.x += .2 * lRel; if (rLL) rLL.rotation.x += .2 * rRel;
     const lFt = B('leftFoot'), rFt = B('rightFoot'); if (lFt) { lFt.rotation.x = -(lLL?.rotation.x || 0) * .45; lFt.rotation.z = LO; } if (rFt) { rFt.rotation.x = -(rLL?.rotation.x || 0) * .45; rFt.rotation.z = -LO; }
+    // VRM 0.x bones face the other way (armSign 1): turns about x and z come out mirrored, so knees bent forward. Flip them (v777)
+    if (ST.armSign === 1) for (const b of [lUL, rUL, lLL, rLL, lFt, rFt]) if (b) { b.rotation.x = -b.rotation.x; b.rotation.z = -b.rotation.z; }
     // arms swing gently against the legs with the elbows a bit bent; hips and chest twist against each other and lean slightly forward
     lx += sw * .26 * W; rx -= sw * .26 * W; lz -= .05 * W; rz -= .05 * W; lb += .2 * W; rb += .2 * W;
     if (W && hips) { hips.rotation.y += sw * .07 * W; hips.rotation.z += Math.cos(ph) * .03 * W; }

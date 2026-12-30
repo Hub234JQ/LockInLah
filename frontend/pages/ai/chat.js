@@ -60,7 +60,7 @@ function chatUI(){
   if(!fab){
     fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
     fab.textContent='AI';
-    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-aifab');fab.title='Tap to open. Drag to move.';
   }
   if(!calc){
@@ -247,7 +247,7 @@ async function loadReviVrmForSide(){
   if(window.reviVrm)return window.reviVrm;
   return new Promise((ok,no)=>{
     const s=document.createElement('script');
-    s.src='./frontend/js/revi-vrm.js?v=24';
+    s.src='./frontend/js/revi-vrm.js?v=25';
     s.onload=()=>ok(window.reviVrm);
     s.onerror=()=>no(Error('vrm'));
     document.head.append(s);
@@ -439,7 +439,7 @@ let CHAT_EXTRA='';var MISTAKES_NEXT=false;
 function questionToChat(text){
   if(!SAMPLE||ASKING||!text)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   t.value=text;ask();
@@ -447,7 +447,7 @@ function questionToChat(text){
 function noteToChat(it){
   if(!it||!SAMPLE||ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   const body=it.desc?`\n\n${it.desc}`:'';
@@ -458,7 +458,7 @@ function mistakesToChat(){
   if(!SAMPLE)return aiExport();
   if(ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   t.value='Go through the quiz questions I got wrong. Explain each mistake simply and tell me what to revise first.';MISTAKES_NEXT=true;ask();
