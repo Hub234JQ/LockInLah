@@ -22,6 +22,7 @@
   const TOOLS = [['meteor', 'Meteor', 'Tap the map where it should land'], ['tornado', 'Tornado', 'Tap the map to start the tornado'], ['storm', 'Lightning', 'Tap the map to start the storm'], ['wave', 'Giant wave', '', 'A giant wave is coming in from the sea'], ['quake', 'Earthquake', '', 'Earthquake! Press Rebuild to fix the city'], ['volcano', 'Volcano', 'Tap the map to raise a volcano']];
 
   let S = { rain: [], strikes: [], wind: null, me: null, watch: 0, clouds: true, phase: 'live', areas: [], temps: [], at: '', err: '', armed: '', sel: '', down: 0, sound: true };
+  window._wxWet = v => { S.wetTest = v == null ? undefined : +v; }; /* test the rain look: _wxWet(1), back to real weather: _wxWet() */
   let G = null, loadTimer = 0;
 
   const sgHour = () => { const d = new Date(Date.now() + 8 * 3600e3); return d.getUTCHours() + d.getUTCMinutes() / 60; };
@@ -1436,6 +1437,22 @@
       stars.material.opacity += ((env.target === 'night' ? 1 : 0) - stars.material.opacity) * k;
       seaMat.color.set(env.target === 'night' ? '#0b223d' : env.target === 'evening' ? '#24476e' : '#1b6496');
       shelfMat.color.set(env.target === 'night' ? '#134052' : '#2b95ab');
+      /* wet streets: when it is raining (rain gauges, else the forecast), roads darken and turn shiny, lights glow on them,
+         and the air fills with mist; the whole picture gets a cooler, softer colour look */
+      const gauges = S.rain.filter(r => r.v > 0).length, rainAreas = S.areas.filter(a => a.k === 'rain' || a.k === 'storm').length;
+      const wetNow = S.wetTest ?? (S.rain.length ? Math.min(1, gauges / Math.max(3, S.rain.length * 0.2)) : S.areas.length ? Math.min(1, rainAreas / Math.max(3, S.areas.length * 0.25)) : 0);
+      env.wet = (env.wet || 0) + (wetNow - (env.wet || 0)) * k * 0.5; const wet = env.wet;
+      for (const [m, r0] of [[envMats.roadMain, 0.84], [envMats.roadSide, 0.88], [roadMat, 0.9], [envMats.canalBank, 0.9], [envMats.bridge, 0.86]]) {
+        m.roughness = r0 - wet * 0.62; m.metalness = wet * 0.18;
+        if (!m.userData.c0) m.userData.c0 = m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(1 - wet * 0.38);
+      }
+      for (const m of [envMats.roadMain, envMats.roadSide]) { m.emissive.set('#ffb563'); m.emissiveIntensity = night * wet * 0.22; }
+      roadMat.emissiveIntensity = night * (0.9 + wet * 0.7);
+      wallMats.forEach((m, i) => { m.roughness = (i === 1 ? 0.24 : 0.60) - wet * (i === 1 ? 0.08 : 0.3); });
+      roofMat.roughness = 0.86 - wet * 0.5;
+      scene.fog.density = 0.0044 + wet * (env.target === 'night' ? 0.0075 : 0.0105);
+      scene.fog.color.lerp(tmp.set(env.target === 'night' ? '#1c2438' : '#9aa6b4'), wet * 0.55);
+      R.toneMappingExposure = (env.target === 'night' ? 1.12 : env.target === 'evening' ? 1.1 : 1.06) - wet * 0.1;
     }
 
     /* effects */
