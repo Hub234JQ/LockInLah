@@ -161,7 +161,13 @@ function runIn(dir, cmd, args) { const r = spawnSync(cmd, args, { cwd: dir, enco
 function failingTests(out) { return [...new Set([...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map(m => m[1].trim()))].slice(0, 15); }
 const TESTS = ['--test', '--test-reporter=tap'];
 function withCheckout(rev, fn) {
-  const dir = mkdtempSync(join(tmpdir(), 'lil-team-'));
+  let dir;
+  try { dir = mkdtempSync(join(tmpdir(), 'lil-team-')); }
+  catch (e) {
+    if (!['EPERM', 'EACCES', 'EROFS', 'ERR_ACCESS_DENIED'].includes(e?.code)) throw e;
+    mkdirSync(HOME, { recursive: true });
+    dir = mkdtempSync(join(HOME, 'tmp-'));
+  }
   try { git(['worktree', 'add', '--detach', '--quiet', dir, rev]); return fn(dir); }
   finally { tryGit(['worktree', 'remove', '--force', dir]); rmSync(dir, { recursive: true, force: true }); }
 }

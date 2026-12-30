@@ -51,7 +51,8 @@ export function grade(row,text){
   }
   return text.trim()===row.expected?'pass':'fail';
 }
-export async function run(dir,limit,port,model,request=fetch){
+const defaultFs={appendFileSync,existsSync,mkdirSync,readFileSync,writeFileSync};
+export async function run(dir,limit,port,model,request=fetch,fs=defaultFs){
   async function api(path,opts={}){
     const response=await request('http://127.0.0.1:'+port+'/v1/'+path,{redirect:'error',signal:AbortSignal.timeout(opts.body?180000:5000),...opts});
     if(!response.ok)throw Error('HTTP '+response.status+' on '+path);
@@ -61,10 +62,10 @@ export async function run(dir,limit,port,model,request=fetch){
   if(!model&&ids.length===1)model=ids[0];
   if(!ids.includes(model))throw Error('Choose --model from '+JSON.stringify(ids));
   console.log('Model',model,'Reports',dir);
-  mkdirSync(dir,{recursive:true});
+  fs.mkdirSync(dir,{recursive:true});
   const file=join(dir,'answers.jsonl'), rows=cases(), results=new Map();
-  if(existsSync(file)){
-    for(const line of readFileSync(file,'utf8').trim().split('\n').filter(Boolean)){
+  if(fs.existsSync(file)){
+    for(const line of fs.readFileSync(file,'utf8').trim().split('\n').filter(Boolean)){
       const r=JSON.parse(line);
       if(r.model!==model||JSON.stringify(rows[r.id-1])!==JSON.stringify(r.test))throw Error('Model or tests changed. Choose a new --out folder.');
       results.set(r.id,r);
@@ -84,7 +85,7 @@ export async function run(dir,limit,port,model,request=fetch){
     for(const [group,{pass,fail,review,error}] of Object.entries(groups)){
       s+='|'+[group,pass,fail,review,error,pass+fail?(100*pass/(pass+fail)).toFixed(1)+'%':'—'].join('|')+'|\n';
     }
-    writeFileSync(join(dir,'report.md'),s+'\nCheck answers.jsonl for prompts, expectations, replies and errors. Review empathy, relevance and clarity manually. No actions or files were executed.\n');
+    fs.writeFileSync(join(dir,'report.md'),s+'\nCheck answers.jsonl for prompts, expectations, replies and errors. Review empathy, relevance and clarity manually. No actions or files were executed.\n');
   }
   let errors=0;
   try{
@@ -109,7 +110,7 @@ export async function run(dir,limit,port,model,request=fetch){
         errors=0;
       }catch(e){r.error=e.message;r.status='error';errors++}
       r.ms=Math.round(performance.now()-start);
-      appendFileSync(file,JSON.stringify(r)+'\n');
+      fs.appendFileSync(file,JSON.stringify(r)+'\n');
       results.set(test.id,r);
       if(test.id===1||test.id%100===0)report();
       if(test.id===1||test.id%10===0){console.log(test.id,limit,r.status,r.ms+'ms')}
