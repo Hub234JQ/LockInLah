@@ -277,6 +277,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:795,d:'2026-12-31',items:[['fix','spark','Weather','3D Map and Real 3D are now one tab: it opens on the real city with live weather (rain, clouds, lightning, time of day, lit windows at night). Whole island shows the island map','Weather','','']]},
 {n:794,d:'2026-12-31',items:[['new','spark','Weather','New Real 3D tab: Singapore from real data (satellite ground and real building shapes, or the photo-real city with your own free Cesium ion key). Pick Meteor, Tornado, Flood, Lightning, Earthquake or Tsunami and tap the city','Weather','','']]},
 {n:793,d:'2026-12-31',items:[['new','spark','Weather','SG Drive looks more real: street lamps and headlights glow, buildings have smaller windows lit in different colours, and the red tail-light smear is softer','Weather','','']]},
 {n:792,d:'2026-12-31',items:[['fix','bolt','Weather','The 3D map and SG Drive run smoother: they lower detail by themselves when the computer is slow, and the moving background pauses on 3D pages','Weather',''],['fix','spark','Look','Time of day buttons now show a small sky for each time, and the City keeps the same buildings at every time','Settings','','']]},
