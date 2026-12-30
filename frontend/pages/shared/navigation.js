@@ -194,6 +194,12 @@ let reviExtrasP=null;
 window.reviExtrasReady=()=>!!window.reviExtrasDone;
 window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});
 if(document.readyState==='complete')setTimeout(window.reviExtras,0);else addEventListener('load',()=>setTimeout(window.reviExtras,0),{once:true});
+/* Revi's own page (talking page, answers page, flowchart, research board, web look-up) is big, so it loads the first time
+   Revi or the chat is opened, not at start. Callers use window.reviTalk?.(), window.reviSpeech?. and so on, or wait for reviCore(). */
+const REVI_CORE=['revi-flow.js?v=35','revi-research.js?v=6','noema.js?v=167','revi-search.js?v=8','revi-answers.js?v=17'].map(f=>'./frontend/js/'+f);
+let reviCoreP=null;
+window.reviCore=()=>reviCoreP||=REVI_CORE.reduce((p,src)=>p.then(()=>loadScriptOnce(src)),Promise.resolve()).catch(e=>{reviCoreP=null;throw e});
+if(typeof window.noemaPage!=='function'){const stub=(...a)=>{app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening Revi…</p></div>';window.reviCore().then(()=>{if(window.noemaPage!==stub&&VIEW==='noema')window.noemaPage(...a)},()=>{app.innerHTML='<div class="gm-page"><p>Revi could not load. Check your internet, then try again.</p></div>'})};window.noemaPage=stub}
 /* only some pages need these, so they load the first time one is used */
 const MEDIA_JS='./frontend/js/analytics-media.js?v=29',VIDEO_JS='./frontend/js/video-analyzer.js?v=20',OFFICE_JS='./frontend/js/office-view.js?v=1';
 if(!window.OFFICE){const stub=window.OFFICE={},real=()=>loadScriptOnce(OFFICE_JS).then(()=>{if(window.OFFICE===stub)throw Error('PowerPoint viewer did not load');return window.OFFICE});

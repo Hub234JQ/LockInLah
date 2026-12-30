@@ -60,7 +60,7 @@ function chatUI(){
   if(!fab){
     fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
     fab.textContent='AI';
-    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;lmsWarm();window.reviCore?.().then(()=>window.reviSpeech?.warm?.(),()=>{});try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-aifab');fab.title='Tap to open. Drag to move.';
   }
   if(!calc){
@@ -391,7 +391,7 @@ window.toggleChatSideAvatar=toggleChatSideAvatar;window.chAttAdd=(...a)=>chAttAd
 function openReviMode(mode,question){
   closeChatSideAvatar();
   let done=false;
-  const go=()=>{
+  let go=()=>{
     if(done)return;done=true;
     if(mode==='ask'){
       try{const s=JSON.parse(localStorage.getItem('rq-revi-set')||'{}')||{};localStorage.setItem('rq-revi-set',JSON.stringify({...s,view:'ask'}))}catch{}
@@ -406,13 +406,15 @@ function openReviMode(mode,question){
     else window.reviVoiceMode?.(mode,question);
   };
   if(!toolShouldPin('chatpanel'))chatClose();
+  const go0=go;go=()=>{const c=window.reviCore?.();c?c.then(go0,go0):go0()};
   if(!CHAT_POPPING)return go();
   window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
 }
 /* the big Revi page, from the chat: wait for the chat's own step back first, or it would undo the page change */
 function openReviPage(talk,question,search){
-  let done=false;const go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(search)question?window.reviAnswers?.asks(question):window.reviAnswers?.open();else if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
+  let done=false,go=()=>{if(done)return;done=true;if(VIEW!=='noema')openNavPage('noema');if(search)question?window.reviAnswers?.asks(question):window.reviAnswers?.open();else if(question)window.reviTemporary?.(question);else if(talk)setTimeout(()=>window.reviTalk?.(),300)};
   if(!toolShouldPin('chatpanel'))chatClose();
+  const go0=go;go=()=>{const c=window.reviCore?.();c?c.then(go0,go0):go0()};
   if(!CHAT_POPPING)return go();
   window.addEventListener('popstate',()=>setTimeout(go),{once:true});setTimeout(go,600);
 }
@@ -439,7 +441,7 @@ let CHAT_EXTRA='';var MISTAKES_NEXT=false;
 function questionToChat(text){
   if(!SAMPLE||ASKING||!text)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviCore?.().then(()=>window.reviSpeech?.warm?.(),()=>{});try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   t.value=text;ask();
@@ -447,7 +449,7 @@ function questionToChat(text){
 function noteToChat(it){
   if(!it||!SAMPLE||ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviCore?.().then(()=>window.reviSpeech?.warm?.(),()=>{});try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   const body=it.desc?`\n\n${it.desc}`:'';
@@ -458,7 +460,7 @@ function mistakesToChat(){
   if(!SAMPLE)return aiExport();
   if(ASKING)return;
   if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
-  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviSpeech?.warm?.();try{history.pushState({rqchat:1},'')}catch(e){}}}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;window.reviCore?.().then(()=>window.reviSpeech?.warm?.(),()=>{});try{history.pushState({rqchat:1},'')}catch(e){}}}
   CHAT_VIEW='';chatOffset=null;fillAsk();
   const t=document.getElementById('askin');if(!t)return;
   t.value='Go through the quiz questions I got wrong. Explain each mistake simply and tell me what to revise first.';MISTAKES_NEXT=true;ask();

@@ -89,7 +89,7 @@ const normalizeCode=function(){return lilPartNeed('quiz').normalizeCode.apply(th
 function looksLikeCode(){return lilPartNeed('quiz').looksLikeCode.apply(this,arguments)}
 function hasProse(){return lilPartNeed('quiz').hasProse.apply(this,arguments)}
 function compareCode(){return lilPartNeed('quiz').compareCode.apply(this,arguments)}
-LIL_PARTS.set('ai','./frontend/parts/ai.js?v=6c90b9f474');
+LIL_PARTS.set('ai','./frontend/parts/ai.js?v=89c05c32b6');
 const ptDay=function(){return lilPartNeed('ai').ptDay.apply(this,arguments)}
 function usage(){return lilPartNeed('ai').usage.apply(this,arguments)}
 function aiHeaderBtnHTML(){return lilPartNeed('ai').aiHeaderBtnHTML.apply(this,arguments)}
