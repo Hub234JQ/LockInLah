@@ -8,6 +8,7 @@
      node tools/team.mjs done "<area>" --by <AI>   remove your claim when pushed
      node tools/team.mjs list                      active claims
      node tools/team.mjs check                     run every push check on HEAD now (nothing is pushed)
+     node tools/team.mjs live                      is it live? GitHub main vs the live site, in about a second
      node tools/team.mjs install                   put the pre-push guard in .git/hooks (once per laptop)
      node tools/team-site.mjs                      the team page in your browser (see and give tasks)
 
@@ -412,10 +413,22 @@ function desk(o) {
   return 0;
 }
 
+/* "is it live?": compare the version on GitHub main with the one the live site serves. Never wait for build jobs */
+const LIVE_URL = 'https://hub234jq.github.io/LockInLah/frontend/pages/shared/update-notice.js';
+export const shellVersion = text => +(String(text).match(/APP_SHELL_VERSION\s*=\s*(\d+)/)?.[1] || 0);
+async function live() {
+  tryGit(['fetch', '-q', 'origin']);
+  const main = shellVersion(tryGit(['show', 'origin/main:frontend/pages/shared/update-notice.js']));
+  let site = 0; try { site = shellVersion(await (await fetch(LIVE_URL + '?x=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(10000) })).text()); } catch {}
+  if (!site) { console.log(`GitHub main is v${main}. Could not reach the live site.`); return 1; }
+  console.log(site >= main ? `Yes, it is live: the site and GitHub main are both v${main}.` : `Not yet: GitHub main is v${main}, the live site is v${site}. GitHub Pages usually catches up in 1 to 3 minutes; run this again then.`);
+  return site >= main ? 0 : 2;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, ...rest] = process.argv.slice(2), o = opts(rest);
-  const run = { start, desk, claim, done, list, install: () => install(false), 'pre-push': prePush, 'commit-msg': commitMsg,
+  const run = { start, desk, claim, done, list, live, install: () => install(false), 'pre-push': prePush, 'commit-msg': commitMsg,
     check: () => report(checkPush(git(['rev-parse', 'HEAD'])), 'All push checks pass for HEAD.') }[cmd];
   if (!run) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 12).join('\n').replace(/^\/\* ?|\*\/$/gm, '')); process.exit(1); }
-  process.exitCode = run(o);
+  Promise.resolve(run(o)).then(c => { process.exitCode = c; });
 }

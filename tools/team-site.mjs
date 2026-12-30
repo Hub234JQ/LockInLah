@@ -69,7 +69,8 @@ function promptFor({ task, by, dir, area, files, hours, next }) {
     `  3. node tools/team.mjs check`,
     `  4. git fetch origin && git merge origin/main, then git push origin HEAD:main (never --no-verify, never force)`,
     `  5. node tools/team.mjs done "${area}" --by ${by}`,
-    `Tell me in short, plain words what you changed.`,
+    `Is it live? Run node tools/team.mjs live (about 1 second). Never wait on GitHub build jobs to answer that.`,
+    `Tell me what you changed in a few short lines, and show it: a screenshot of each changed screen (laptop and phone width if it looks different), or a short video/GIF when it moves. Pictures over long text.`,
   ].join('\n');
 }
 

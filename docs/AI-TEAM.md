@@ -18,6 +18,8 @@ The goal: nobody overwrites, reverts or breaks what another AI built.
    - Run `node tools/team.mjs check`.
    - Then `git fetch origin && git merge origin/main` one more time and push. Push once per request, not once per fix.
 6. **After the push,** run `node tools/team.mjs done "<area>" --by <your AI name>`.
+7. **Is it live?** Run `node tools/team.mjs live`. It compares GitHub `main` with the live site in about a second. Never wait on GitHub build jobs to answer this.
+8. **Show the owner what changed.** Keep the text to a few short lines. Add a screenshot of each changed screen (laptop, and phone width if it looks different), or a short video or GIF when something moves. Pictures over long text. Save them outside the repo (never commit them).
 
 ## The team page (for the owner)
 
