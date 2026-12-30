@@ -21,6 +21,7 @@ const SCENE_ICON={
   city:'<path d="M3 21h18M5 21V11h4v10M9 21V5h5v16M14 21v-8h5v8M11 8h1M11 11h1M11 14h1M16 16h1M7 14h0"/><path d="M11.5 5V2.5"/>',
   aurora:'<path d="M3 20h18M4 20l5-6 3 3 3-5 5 8M5 11c2-5 4-7 7-7M9 11c1.5-4 3.5-5.5 6-5.5M13 11c1-3 3-4 5-4"/>',
   hanabi:'<path d="M12 21v-7M12 10V8M12 4V3M8.5 6.5 7.8 5.8M15.5 6.5l.7-.7M7 10H6M18 10h-1M9 13l-.7.7M15 13l.7.7"/><circle cx="12" cy="10" r="1.2"/>',
+  peek:'<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   auto:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'};
 const sceneIco=k=>`<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SCENE_ICON[k]||''}</svg>`;
 const scenePick=()=>{const v=ls.get(SCENE_KEY,'off');return SCENES.some(([k])=>k===v)?v:'off'};
@@ -38,7 +39,7 @@ if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){
   const p=scenePicNow(),t=scenePick(),b=(attr,k,label,on)=>`<button type="button" class="${on?'on':''}" ${attr}="${k}" aria-pressed="${on}" title="${label}" aria-label="${label}">${sceneIco(k==='auto'||attr==='data-scene-pick'?k:k)}</button>`;
-  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p).replace('</button>',`<em>${k==='off'?'None':n}</em></button>`)).join('')}</span>`;
+  return `<span class="ht-sc" role="group" aria-label="Scene">${SCENE_PICS.map(([k,n])=>b('data-scene-pic',k,k==='off'?'No scene':n,k===p).replace('</button>',`<em>${k==='off'?'None':n}</em></button>`)).join('')}</span>${p==='off'?'':`<button type="button" class="ht-peek" data-scene-peek title="Show only the scene" aria-label="Show only the scene">${sceneIco('peek')}</button>`}`;
 }
 function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
@@ -72,3 +73,12 @@ function sceneStrip(st){
   st.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
 }
 if(NEW_DESIGN&&typeof app!=='undefined')new MutationObserver(()=>{if(innerWidth>600)return;const st=app.querySelector('.ht-sc:not([data-strip])');if(st)sceneStrip(st)}).observe(app,{childList:true,subtree:true});
+
+/* Show only the scene (owner, 30 Dec 2026): everything on the page fades away; a tap, click or any key brings it back */
+function scenePeek(on){
+  const r=document.documentElement;if(on===r.classList.contains('scene-only'))return;
+  r.classList.toggle('scene-only',on);r.classList.add('scene-back');clearTimeout(scenePeek.t);scenePeek.t=setTimeout(()=>r.classList.remove('scene-back'),600);
+  if(on){const h=document.createElement('div');h.className='scene-peek-hint';h.textContent=matchMedia('(hover:hover)').matches?'Click anywhere to come back':'Tap anywhere to come back';document.documentElement.append(h);setTimeout(()=>h.remove(),2600)}
+}
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-scene-peek]')){e.preventDefault();e.stopPropagation();scenePeek(true)}},true);
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,e=>{if(!document.documentElement.classList.contains('scene-only')||e.target.closest?.('[data-scene-peek]'))return;e.preventDefault();e.stopPropagation();setTimeout(()=>scenePeek(false),0);if(ev==='pointerdown')addEventListener('click',x=>{x.preventDefault();x.stopPropagation()},{capture:true,once:true})},true);
