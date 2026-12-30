@@ -22,8 +22,8 @@
   let stream = null, rafId = 0, frames = 0, stamp = 0, wantPhoto = false, uses = {}, drawnAt = 0, shape = '';
 
   const canOpen = v => window.canAccessView?.(v) !== false;
-  const TABS = [['jutsu', 'Anime Jutsu', 'jutsu'], ['fog', 'Fog Mirror', 'fog'], ['face', 'Anime Character', 'jutsu']];
-  const openTab = id => id === 'fog' ? window.fogMirrorPage() : id === 'face' ? window.animeFacePage() : window.jutsuPage('jutsu');
+  const TABS = [['jutsu', 'Anime Jutsu', 'jutsu'], ['fog', 'Fog Mirror', 'fog'], ['face', 'Anime Character', 'jutsu'], ['swords', 'Sword Rain', 'jutsu']];
+  const openTab = id => id === 'swords' ? window.swordRainPage() : id === 'fog' ? window.fogMirrorPage() : id === 'face' ? window.animeFacePage() : window.jutsuPage('jutsu');
   /* the card on the Fun page goes back to the tab used last */
   function lastTab() { const id = localStorage.getItem('amlq-cam-tab'), t = TABS.find(x => x[0] === id); return t && id !== 'jutsu' && canOpen(t[2]) ? id : ''; }
 
