@@ -475,7 +475,9 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
     const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
     function facadePair(style) {
-      const SZ = 256, rows = 4, cols = 4, rh = SZ / rows, cw = SZ / cols;
+      const SZ = 512, rows = 8, cols = 8, rh = SZ / rows, cw = SZ / cols; // smaller windows, more of them
+      /* lit windows differ: warm lamp, white office light, blue TV glow, each at its own brightness */
+      const winCol = (r, c, s) => { const h = hash(r * 31 + c * 17, s), a = (0.3 + hash(r + c * 5, s + 9) * 0.55).toFixed(2); return h > 0.82 ? `rgba(160,200,255,${a})` : h > 0.5 ? `rgba(255,238,205,${a})` : `rgba(255,192,112,${a})`; };
       const emit = mk(SZ, SZ, g => { g.fillStyle = '#000'; g.fillRect(0, 0, SZ, SZ); });
       const ex = emit.getContext('2d');
       const colC = mk(SZ, SZ, g => {
@@ -492,7 +494,7 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
               g.fillStyle = 'rgba(200,228,255,0.18)';
               if (hash(r * 7 + c, 11) > 0.35) g.fillRect(x + 4, y + 8, cw - 8, rh * 0.32);
               g.fillStyle = '#202b36'; g.fillRect(x, y, 4, rh);
-              if (hash(r * 13 + c, 5) > 0.62) { ex.fillStyle = hash(r, c) > 0.45 ? 'rgba(255,210,130,0.78)' : 'rgba(135,195,245,0.72)'; ex.fillRect(x + 6, y + 9, cw - 12, rh - 16); }
+              if (hash(r * 13 + c, 5) > 0.62) { ex.fillStyle = winCol(r, c, 1); ex.fillRect(x + 6, y + 9, cw - 12, rh - 16); }
             }
           }
         } else if (style === 2) { // Shophouse / low-rise
@@ -504,7 +506,7 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
               const x = c * cw;
               g.fillStyle = '#7a6856'; g.fillRect(x + 14, y + 16, cw - 28, rh - 26);
               g.fillStyle = '#2f4354'; g.fillRect(x + 17, y + 19, cw - 34, rh - 32);
-              if (hash(r * 19 + c, 3) > 0.66) { ex.fillStyle = 'rgba(255,198,108,0.72)'; ex.fillRect(x + 17, y + 19, cw - 34, rh - 32); }
+              if (hash(r * 19 + c, 3) > 0.66) { ex.fillStyle = winCol(r, c, 2); ex.fillRect(x + 17, y + 19, cw - 34, rh - 32); }
             }
           }
         } else if (style === 3) { // Industrial / commercial
@@ -524,7 +526,7 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
               const x = c * cw;
               g.fillStyle = '#344757'; g.fillRect(x + 12, y + 17, cw - 24, rh - 32);
               g.fillStyle = '#b4ada0'; g.fillRect(x + 11, y + rh - 13, cw - 22, 4);
-              if (hash(r * 11 + c, 7) > 0.68) { ex.fillStyle = hash(r, c * 3) > 0.4 ? 'rgba(255,204,118,0.75)' : 'rgba(255,222,162,0.65)'; ex.fillRect(x + 13, y + 18, cw - 26, rh - 34); }
+              if (hash(r * 11 + c, 7) > 0.68) { ex.fillStyle = winCol(r, c, 3); ex.fillRect(x + 13, y + 18, cw - 26, rh - 34); }
             }
           }
         }
@@ -669,6 +671,7 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
 
     const Q = { max: Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 1.75), sum: 0, n: 0, f: 0 }; Q.pr = Math.min(Q.max, 1.25);
     R.setPixelRatio(Q.pr);
+    let comp = null; // glow on bright lights (laptops only; dropped first if frames are slow)
     R.shadowMap.enabled = !PHONE; R.shadowMap.type = T.PCFSoftShadowMap;
     R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.08;
 
@@ -1482,7 +1485,7 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
       hemi.intensity = p.hemi; hemi.color.set(p.hor);
       sun.intensity = p.sun; sun.color.set(p.sunC);
       sun.position.copy(celest.position).normalize().multiplyScalar(80);
-      for (const wm of wallMats) wm.emissiveIntensity = p.emit;
+      for (const wm of wallMats) wm.emissiveIntensity = p.emit * 0.8;
       envMats.lampHead.emissiveIntensity = p.lamp;
       envMats.lampRefl.opacity = Math.max(p.refl, wet * 0.56);
       heroRoadMat.roughness = Math.min(p.rough, 0.62 - wet * 0.48);
@@ -1500,7 +1503,7 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
         carRig.spot.intensity = lightsOn ? 14 : 0;
         carRig.tailLight.intensity = lightsOn ? 1.5 : 0.3;
         carRig.refHeadMat.opacity = lightsOn ? Math.max(p.refl, wet * 0.55) * 0.85 : 0;
-        carRig.refTailMat.opacity = lightsOn ? Math.max(p.refl, wet * 0.6) : 0.08;
+        carRig.refTailMat.opacity = lightsOn ? Math.max(p.refl, wet * 0.6) * 0.45 : 0.05; // softer red smear on the road
       }
     }
 
@@ -1514,7 +1517,7 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
 
     const fit = () => {
       const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-      R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); comp?.setSize(w, h);
     };
     const ro = new ResizeObserver(fit); ro.observe(stage); fit();
 
@@ -1682,18 +1685,31 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
       }
 
       ctl.update();
-      R.render(scene, cam);
+      if (comp) comp.render(); else R.render(scene, cam);
       /* smooth first: when frames are slow, draw fewer pixels and redraw shadows less often; give detail back when there is room */
       Q.sum += dt; Q.n++; Q.f++;
       if (!R.shadowMap.autoUpdate && Q.f % 30 === 0) R.shadowMap.needsUpdate = true;
       if (Q.n >= 90) {
         const ms = Q.sum / Q.n * 1000, el = R.domElement; Q.sum = 0; Q.n = 0;
-        if (ms > 24 && Q.pr > 0.75) { Q.pr = Math.max(0.75, Q.pr - 0.25); R.setPixelRatio(Q.pr); R.setSize(el.clientWidth, el.clientHeight, false); }
+        if (ms > 24 && comp) { comp.dispose?.(); comp = null; }
+        else if (ms > 24 && Q.pr > 0.75) { Q.pr = Math.max(0.75, Q.pr - 0.25); R.setPixelRatio(Q.pr); R.setSize(el.clientWidth, el.clientHeight, false); comp?.setPixelRatio(Q.pr); comp?.setSize(el.clientWidth, el.clientHeight); }
         else if (ms > 24 && R.shadowMap.autoUpdate) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; }
         else if (ms < 14 && Q.pr < Q.max) { Q.pr = Math.min(Q.max, Q.pr + 0.25); R.setPixelRatio(Q.pr); R.setSize(el.clientWidth, el.clientHeight, false); }
       }
     }
 
+    if (!PHONE && !CALM) {
+      Promise.all(['postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/UnrealBloomPass', 'postprocessing/OutputPass'].map(m => import(THREE_URL + '/examples/jsm/' + m + '.js')))
+        .then(([{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }]) => {
+          if (disposed) return;
+          const w = stage.clientWidth || 800, h = stage.clientHeight || 450;
+          const c = new EffectComposer(R); c.setPixelRatio(Q.pr); c.setSize(w, h);
+          c.addPass(new RenderPass(scene, cam));
+          c.addPass(new UnrealBloomPass(new T.Vector2(w / 2, h / 2), 0.5, 0.55, 0.86));
+          c.addPass(new OutputPass());
+          comp = c;
+        }, () => {});
+    }
     raf = requestAnimationFrame(loop);
     G = { loadArea, rebuildCar, applyAtmo: applyAtmoVisuals, setCamMode, dispose };
   }
