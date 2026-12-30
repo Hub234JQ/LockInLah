@@ -3,6 +3,7 @@ const APP_VER='5.0';
 /* The old long list. New changes go into WHATS_NEW below, one short line each (that is the list people see, and Revi reads) */
 const CHANGES=[
   {v:'5.0',d:'26 Dec 2026',items:[
+    ['Revi can now do things for you: say "quiz me on statistics", "resume my quiz", "remind me to pack my PE kit at 7am", "my bio test is on 12 Jan", "what should I revise?" or "open weather". It asks Yes or No before deleting or sending anything','revi'],
     ['LockInLah starts faster on phones: each page’s code now loads the first time you open that page','app'],
     ['Weather: 3D roads, parks, canals, tropical trees, brighter buildings and sharper aerial satellite ground across Singapore','weather'],
     ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],

@@ -13137,7 +13137,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=778; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=779; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17030,6 +17030,7 @@ addEventListener('hashchange',()=>{if(location.hash!=='#tracker')return;try{hist
 const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'26 Dec 2026',items:[
+    ['Revi can now do things for you: say "quiz me on statistics", "resume my quiz", "remind me to pack my PE kit at 7am", "my bio test is on 12 Jan", "what should I revise?" or "open weather". It asks Yes or No before deleting or sending anything','revi'],
     ['LockInLah starts faster on phones: each page’s code now loads the first time you open that page','app'],
     ['Weather: 3D roads, parks, canals, tropical trees, brighter buildings and sharper aerial satellite ground across Singapore','weather'],
     ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],
