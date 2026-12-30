@@ -539,10 +539,10 @@
 
   function openModeMenu(anchor, current, o = {}) {
     const items = [
-      ['ask', 'Web Search', 'Answers with sources and follow-ups'],
-      ['voice', 'Voice', 'Talk with Revi in full screen'],
+      ['voice', 'Voice', 'Talk with Revi here'],
+      ['ask', 'Web Search', 'Answers with sources'],
       ...(o.allowText ? [['text','Text only','Type and read without sound or microphone']] : []),
-      ['chat', 'Quick chat', 'Floating chat beside your work']
+      ['chat', 'Quick chat', 'Small chat beside your work']
     ].map(([id,label,desc]) => ({id,label,desc,checked:current===id,run:()=>o.onSelect?.(id)}));
     return openMenu(anchor, items, { place: 'below', align: o.align || 'right', label: 'Switch Revi mode' });
   }
@@ -670,6 +670,6 @@
     const safe=rows.map(row=>row.map(v=>/^\s*[=+@-]/.test(v)&&!Number.isFinite(Number(v))?"'"+v:v));
     return E.create(ext,'','Table',[{name:'Sheet',rows:safe}]);
   }
-  const api = { exportBlob, wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp, pickFolder, linkFolder, getFolder, unlinkFolder, folderContext, takeFromFolder, openFolderDialog, matchFolderFile, pasteClipboard, copyText, openAttachMenu, openModeMenu, openVisualMenu, closeMenu };
+  const api = { exportBlob, wants, turn, take: (scope, files) => take(scope, files, state(scope)), about, textOf, draw, forget, now: scope => { const st = active(scope); return st?.cur ? { name: st.name } : null; }, leave: scope => save(scope, null), show: id => cardText(id)?.q || '', view, state, tools: t => { tools = Promise.resolve(t); }, tidyUp, pickFolder, linkFolder, getFolder, unlinkFolder, folderContext, takeFromFolder, openFolderDialog, matchFolderFile, pasteClipboard, copyText, openAttachMenu, openMenu, openModeMenu, openVisualMenu, closeMenu };
   root.reviFiles = api; if (typeof module !== 'undefined') module.exports = api; if (typeof document !== 'undefined') setTimeout(tidyUp, 20000);
 })(typeof window !== 'undefined' ? window : globalThis);

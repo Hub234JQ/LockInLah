@@ -17878,7 +17878,7 @@ function loadScriptOnce(src){
 }
 /* Revi helpers (files, plans, voices, pictures, study helpers) are not needed for the first paint: they load once the page is up,
    or straight away when the Revi page opens first. Callers check window.reviFiles, window.STUDY and so on before using them. */
-const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=8','revi-plan.js?v=2','revi-files.js?v=8','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
+const REVI_EXTRAS=['study-helpers.js?v=6','revi-anime.js?v=8','revi-art.js?v=8','revi-plan.js?v=2','revi-files.js?v=9','revi-vox.js?v=13'].map(f=>'./frontend/js/'+f);
 let reviExtrasP=null;
 window.reviExtrasReady=()=>!!window.reviExtrasDone;
 window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadScriptOnce(src).catch(()=>{})),Promise.resolve()).then(()=>{window.reviExtrasDone=true});
@@ -23154,7 +23154,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/revi-companion.js?v=2" defer></script>
 <script src="./frontend/js/noema.js?v=162" defer></script>
 <script src="./frontend/js/revi-search.js?v=8" defer></script>
-<script src="./frontend/js/revi-answers.js?v=16" defer></script>
+<script src="./frontend/js/revi-answers.js?v=17" defer></script>
 <script src="./frontend/js/daily-quiz.js?v=8" defer></script>
 <script src="./frontend/js/guide.js?v=4" defer></script>
 <script src="./frontend/js/site-debug.js?v=12" defer></script>
