@@ -10654,7 +10654,7 @@ function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&
 function sceneNow(){const v=scenePick();if(v==='off')return '';return 'night'} // every scene left is a night scene
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
-function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=5';s.defer=true;document.head.appendChild(s)}
+function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=7';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){
@@ -10665,11 +10665,13 @@ function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Each one moves. Light, Dark and Glass above set the colour of the boxes.</p>
     <div class="sc-tiles" role="group" aria-label="Picture">${SCENE_PICS.map(([k,n])=>`<button type="button" class="sc-tile${k===p?' on':''}" data-scene-pic="${k}" aria-pressed="${k===p}"><i data-scene-art="${k}"${SCENE_DRAWN.includes(k)?` style="background:${sceneArt(k)} center bottom/cover"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>
+    ${p==='off'?'':`<h4 class="sc-sub">Time of day</h4><p class="mut" style="margin:-4px 0 8px">Auto follows the clock. Pick one to try how it looks.</p><div class="set-tabs" role="group" aria-label="Time of day">${[['auto','Auto'],['morning','Morning'],['afternoon','Afternoon'],['evening','Evening'],['night','Night']].map(([k,n])=>{const on=(localStorage.getItem('rq-scene-time')||'auto')===k;return `<button type="button" class="chip${on?' on':''}" data-scene-time="${k}" aria-pressed="${on}">${n}</button>`}).join('')}</div>`}
     ${true?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
 }
 function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?.focus({preventScroll:true})}else lookRedraw(sel)}
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
+  const tm=e.target.closest?.('[data-scene-time]');if(tm){const k=tm.dataset.sceneTime;if(k==='auto')localStorage.removeItem('rq-scene-time');else localStorage.setItem('rq-scene-time',k);sceneRedraw(`[data-scene-time="${k}"]`);return}
   const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();sceneRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);if(e.detail)document.activeElement?.blur();return}
   const p=e.target.closest?.('[data-scene-pic]');if(p){const k=p.dataset.scenePic;if(k==='off')ls.set(SCENE_KEY,'off');else{ls.set(SCENE_PIC_KEY,k);if(scenePick()==='off'||p.closest('.ht-sc'))ls.set(SCENE_KEY,'auto')}sceneApply();sceneRedraw(`[data-scene-pic="${k}"]`);if(e.detail)document.activeElement?.blur();return}
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off')setTimeout(sceneApply,0); // the scene follows the new Look
@@ -13146,7 +13148,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=788; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=791; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17214,7 +17216,9 @@ const HELP_GUIDE=[
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 const WHATS_NEW=[
-{n:788,d:'2026-12-31',items:[['better','map','Weather','Merged SG Drive into Weather: switch between the 3D Map and SG Drive live wallpaper, with real-time Singapore weather, rain, lightning and Drive nearby buttons','Cool stuff → Weather','Weather','']]},
+{n:791,d:'2026-12-31',items:[['better','map','Weather','Merged SG Drive into Weather: switch between the 3D Map and SG Drive live wallpaper, with real-time Singapore weather, rain, lightning and Drive nearby buttons','Cool stuff → Weather','Weather','']]},
+{n:790,d:'2026-12-31',items:[['new','spark','Look','Settings > Look > Scene has Time of day buttons (Auto, Morning, Afternoon, Evening, Night) to try each sky','Settings','','']]},
+{n:788,d:'2026-12-31',items:[['new','spark','Look','Every scene now follows the clock: morning, afternoon, evening and night skies','Settings',''],['fix','bolt','Look','The moving scene pauses while the AI is answering and moves slower away from Home, so the site and AI run faster','Settings','','']]},
 {n:787,d:'2026-12-31',items:[['new','map','SG Drive','New 3D live wallpaper: watch a car drive through 10 areas of Singapore (Marina Bay, Orchard, Chinatown, Sentosa, Punggol and more) with wet streets, city lights, traffic and a full-screen Wallpaper mode','Cool stuff → Weather','Weather','']]},
 {n:786,d:'2026-12-31',items:[['new','spark','Weather','When it rains, the 3D map\'s roads turn dark and shiny, street lights glow on them at night, and the city fills with mist','Weather','','']]},
 {n:785,d:'2026-12-31',items:[['fix','spark','Revi','Revi\'s anime character window now only sends her picture to LockInLah itself','Revi','','']]},
@@ -17906,7 +17910,7 @@ window.reviExtras=()=>reviExtrasP||=REVI_EXTRAS.reduce((p,src)=>p.then(()=>loadS
 if(document.readyState==='complete')setTimeout(window.reviExtras,0);else addEventListener('load',()=>setTimeout(window.reviExtras,0),{once:true});
 /* Revi's own page (talking page, answers page, flowchart, research board, web look-up) is big, so it loads the first time
    Revi or the chat is opened, not at start. Callers use window.reviTalk?.(), window.reviSpeech?. and so on, or wait for reviCore(). */
-const REVI_CORE=['revi-flow.js?v=35','revi-research.js?v=6','noema.js?v=167','revi-search.js?v=8','revi-answers.js?v=17'].map(f=>'./frontend/js/'+f);
+const REVI_CORE=['revi-flow.js?v=35','revi-research.js?v=6','noema.js?v=168','revi-search.js?v=8','revi-answers.js?v=18'].map(f=>'./frontend/js/'+f);
 let reviCoreP=null;
 window.reviCore=()=>reviCoreP||=REVI_CORE.reduce((p,src)=>p.then(()=>loadScriptOnce(src)),Promise.resolve()).catch(e=>{reviCoreP=null;throw e});
 if(typeof window.noemaPage!=='function'){const stub=(...a)=>{app.innerHTML='<div class="gm-page"><p class="mut" role="status">Opening Revi…</p></div>';window.reviCore().then(()=>{if(window.noemaPage!==stub&&VIEW==='noema')window.noemaPage(...a)},()=>{app.innerHTML='<div class="gm-page"><p>Revi could not load. Check your internet, then try again.</p></div>'})};window.noemaPage=stub}
@@ -23200,7 +23204,7 @@ if(!GATE)enterApp();
 <script src="./frontend/js/gmail-reader.js?v=3" defer></script>
 <script src="./frontend/js/revi-session.js?v=27" defer></script>
 <script src="./frontend/js/revi-models.js?v=5" defer></script>
-<script src="./frontend/js/revi-memory.js?v=5" defer></script>
+<script src="./frontend/js/revi-memory.js?v=6" defer></script>
 <script src="./frontend/js/revi-routines.js?v=1" defer></script>
 <script src="./frontend/js/revi-schedule.js?v=3" defer></script>
 <script src="./frontend/js/revi-companion.js?v=3" defer></script>
