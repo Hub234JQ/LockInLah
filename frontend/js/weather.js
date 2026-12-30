@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const API = 'https://api-open.data.gov.sg/v2/real-time/api/', THREE_URL = 'https://esm.sh/three@0.170.0';
   const DRIVE_JS = './frontend/js/sg-drive.js?v=4';
-  const REAL_JS = './frontend/js/sg-real.js?v=3';
+  const REAL_JS = './frontend/js/sg-real.js?v=4';
   const SAT_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
   const PHONE = matchMedia('(max-width:700px)').matches || matchMedia('(pointer:coarse)').matches;
   const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;

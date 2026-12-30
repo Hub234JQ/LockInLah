@@ -314,7 +314,7 @@
       meteor(p) {
         const start = p.clone().add(new T.Vector3(-900, 1400, -500));
         const rock = add(new T.Mesh(new T.IcosahedronGeometry(16, 1), new T.MeshBasicMaterial({ color: '#ffb35c' })));
-        const halo = add(new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ff9a3c', blending: T.AdditiveBlending, depthWrite: false, transparent: true })));
+        const halo = add(new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ff9a3c', blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })));
         halo.scale.set(140, 140, 1);
         const trailG = new T.BufferGeometry().setFromPoints([start, start]);
         const trail = add(new T.Line(trailG, new T.LineBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: 0.9 })));
@@ -330,7 +330,7 @@
             }
             if (!boom) {
               drop(rock, trail); scene.remove(halo);
-              boom = add(new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ffd08a', blending: T.AdditiveBlending, depthWrite: false, transparent: true })));
+              boom = add(new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ffd08a', blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })));
               boom.position.copy(p).add(new T.Vector3(0, 40, 0));
               ring = add(new T.Mesh(new T.RingGeometry(0.8, 1, 64), new T.MeshBasicMaterial({ color: '#fff1d6', transparent: true, side: T.DoubleSide, depthWrite: false })));
               ring.rotation.x = -Math.PI / 2; ring.position.copy(p).add(new T.Vector3(0, 3, 0));
@@ -458,20 +458,23 @@
         const h = hs[hs.length - 1]; /* lowest hit = the street, not a roof */ ray.firstHitOnly = true; if (h) { drv.y = h.point.y; drv.find = false; }
       }
       if (step) { /* bump into walls */
-        const sg = Math.sign(step); ray.set(new V(drv.x, drv.y + 1.1, drv.z), new V(fx * sg, 0, fz * sg)); ray.far = Math.abs(step) + 2.4;
-        const h = tg.length ? castFirst(tg) : null;
+        const sg = Math.sign(step); ray.set(new V(drv.x, drv.y + 1.8, drv.z), new V(fx * sg, 0, fz * sg)); ray.far = Math.abs(step) + 2.4;
+        let h = tg.length ? castFirst(tg) : null;
+        /* the photo city's ground is bumpy: only a steep surface counts as a wall, slopes are climbed */
+        if (h?.face) { const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (Math.abs(n.y) > 0.45) h = null; }
         if (h) { drv.v *= -0.25; shake = Math.max(shake, Math.min(0.5, Math.abs(step) * 0.6)); }
         else { drv.x += fx * step; drv.z += fz * step; }
       }
       if (tg.length && (++drv.n & 1)) { /* follow the road up and down */
         ray.set(new V(drv.x, drv.y + 6, drv.z), new V(0, -1, 0)); ray.far = 400;
         const h = castFirst(tg);
-        if (h) { const d = h.point.y - drv.y; drv.y += d > 0 ? Math.min(d, 1) : d * Math.min(1, dt * 6); }
+        if (h) { const d = h.point.y - drv.y; drv.y += d > 0 ? Math.min(d, 2.5) : d * Math.min(1, dt * 6); }
       }
       ray.far = Infinity; ray.firstHitOnly = false;
       const car = drv.car; car.position.set(drv.x, drv.y, drv.z); car.rotation.y = drv.h;
       car.userData.lamp.intensity = dim < 0.7 ? 60 : 0;
-      const want = new V(drv.x - fx * 13, drv.y + 5.5, drv.z - fz * 13);
+      const back = tiles ? 26 : 13, up = tiles ? 11 : 5.5; /* the photo city is made for viewing from a little higher */
+      const want = new V(drv.x - fx * back, drv.y + up, drv.z - fz * back);
       cam.position.lerp(want, 1 - Math.pow(0.004, dt)); cam.lookAt(drv.x + fx * 6, drv.y + 1.5, drv.z + fz * 6);
       ctl.target.set(drv.x, drv.y, drv.z);
       const sp = $('sgr-speed'); if (sp) sp.textContent = Math.round(Math.abs(drv.v) * 3.6) + ' km/h';
