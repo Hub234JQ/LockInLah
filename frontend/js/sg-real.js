@@ -33,6 +33,8 @@
 .sgr-hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(8,12,24,.72);color:#fff;padding:8px 14px;border-radius:999px;font:600 13px/1.2 inherit;pointer-events:none;max-width:90%;text-align:center}
 .sgr-hint:empty{display:none}
 .sgr-credit{position:absolute;right:8px;bottom:6px;color:#fff;font:11px/1.3 inherit;text-shadow:0 1px 2px #000;max-width:70%;text-align:right;pointer-events:none;opacity:.9}
+.sgr-wx{position:absolute;left:10px;top:10px;background:rgba(8,12,24,.72);color:#fff;padding:7px 12px;border-radius:12px;font:600 13px/1.3 inherit;max-width:46%}.sgr-wx:empty{display:none}
+@media(max-width:700px){.sgr-wx{top:auto;bottom:40px;max-width:70%}.sgr-hint{top:10px}}
 .sgr-mode{position:absolute;left:10px;bottom:8px;background:rgba(8,12,24,.72);color:#fff;padding:6px 10px;border-radius:10px;font:600 12px/1.2 inherit}
 .sgr-key{margin:12px 0 0;padding:14px;border-radius:16px;border:1px solid var(--line,#8884);background:var(--card,rgba(127,127,127,.06))}
 .sgr-key h3{margin:0 0 6px;font-size:15px}.sgr-key p{margin:0 0 8px;font-size:13px;line-height:1.5}.sgr-key ol{margin:0 0 10px 18px;padding:0;font-size:13px;line-height:1.6}
@@ -45,9 +47,9 @@
     css();
     let disposed = false, raf = 0, armed = '', place = 0;
     host.innerHTML = `<div class="sgr">
-      <div class="sgr-bar" role="group" aria-label="Places"><b>Go to</b>${PLACES.map(([n], i) => `<button type="button" class="sgr-chip place${i === 0 ? ' on' : ''}" data-sgr="place" data-i="${i}" aria-pressed="${i === 0}">${esc(n)}</button>`).join('')}</div>
+      <div class="sgr-bar" role="group" aria-label="Places"><b>Go to</b>${opts.onIsland ? '<button type="button" class="sgr-chip place" data-sgr="island">Whole island</button>' : ''}${PLACES.map(([n], i) => `<button type="button" class="sgr-chip place${i === 0 ? ' on' : ''}" data-sgr="place" data-i="${i}" aria-pressed="${i === 0}">${esc(n)}</button>`).join('')}</div>
       <div class="sgr-bar" role="group" aria-label="Pretend disasters"><b>Disasters</b>${DISASTERS.map(([k, n]) => `<button type="button" class="sgr-chip" data-sgr="dis" data-k="${k}" aria-pressed="false">${n}</button>`).join('')}<button type="button" class="sgr-chip" data-sgr="clear">Clear</button></div>
-      <div class="sgr-stage" id="sgr-stage"><canvas id="sgr-cv" aria-label="3D view of Singapore"></canvas><div class="sgr-msg" id="sgr-msg">Loading real Singapore…</div><div class="sgr-hint" id="sgr-hint">Pick a disaster, then tap the city. Drag to turn, scroll or pinch to zoom.</div><div class="sgr-mode" id="sgr-mode"></div><div class="sgr-credit" id="sgr-credit"></div></div>
+      <div class="sgr-stage" id="sgr-stage"><canvas id="sgr-cv" aria-label="3D view of Singapore"></canvas><div class="sgr-msg" id="sgr-msg">Loading real Singapore…</div><div class="sgr-hint" id="sgr-hint">Pick a disaster, then tap the city. Drag to turn, scroll or pinch to zoom.</div><div class="sgr-mode" id="sgr-mode"></div><div class="sgr-wx" id="sgr-wx" aria-live="polite"></div><div class="sgr-credit" id="sgr-credit"></div></div>
       <div class="sgr-key" id="sgr-key"></div></div>`;
     const $ = id => host.querySelector('#' + id);
     const stage = $('sgr-stage'), cv = $('sgr-cv');
@@ -64,7 +66,8 @@
     }
     keyBox();
 
-    let T, R, scene, cam, ctl, tiles = null, osm = null, ground = null, ray, clock;
+    let T, R, scene, cam, ctl, tiles = null, osm = null, ground = null, ray, clock, hemi, sun, skyT;
+    let wx = null, dim = 1, rain = null, clouds = null, nextBolt = 8;
     const fx = []; let shake = 0, flash = 0, flashLight = null;
 
     (async () => {
@@ -83,13 +86,13 @@
         cam.position.set(-700, 520, 900);
         ctl = new OrbitControls(cam, cv); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.48; ctl.minDistance = 60; ctl.maxDistance = 6000; ctl.target.set(0, 0, 0);
         ray = new T.Raycaster(); clock = new T.Clock();
-        scene.add(new T.HemisphereLight('#dfefff', '#4a5a48', 1.4));
-        const sun = new T.DirectionalLight('#fff3df', 2.2); sun.position.set(-600, 900, 400); scene.add(sun);
+        hemi = new T.HemisphereLight('#dfefff', '#4a5a48', 1.4); scene.add(hemi);
+        sun = new T.DirectionalLight('#fff3df', 2.2); sun.position.set(-600, 900, 400); scene.add(sun);
         flashLight = new T.PointLight('#ffd7a0', 0, 3000, 1.2); scene.add(flashLight);
         const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256;
         const sg = skyC.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 256);
         gr.addColorStop(0, '#3d7fd0'); gr.addColorStop(0.6, '#9cc6ec'); gr.addColorStop(1, '#e8f1f8'); sg.fillStyle = gr; sg.fillRect(0, 0, 4, 256);
-        const skyT = new T.CanvasTexture(skyC); skyT.colorSpace = T.SRGBColorSpace; scene.background = skyT;
+        skyT = new T.CanvasTexture(skyC); skyT.colorSpace = T.SRGBColorSpace; scene.background = skyT; api.skyC = skyC;
         scene.fog = new T.Fog('#cfe2f2', 2500, 14000);
         const sea = new T.Mesh(new T.PlaneGeometry(60000, 60000), new T.MeshStandardMaterial({ color: '#2a6f9a', roughness: 0.25, metalness: 0.2 }));
         sea.rotation.x = -Math.PI / 2; sea.position.y = -2; scene.add(sea);
@@ -100,6 +103,7 @@
 
         Object.assign(api, { T, mergeGeometries });
         await load(0);
+        weatherTick(); const wt = setInterval(weatherTick, 4000); cleanup.push(() => clearInterval(wt));
         loop();
       } catch (e) {
         msg('Real 3D could not start. Check your internet connection, then open this tab again.');
@@ -126,6 +130,7 @@
       let failed = false;
       t.addEventListener('load-error', () => { if (!failed && !t.root) { failed = true; msg(''); fallbackToMap('The photo-real city did not load. Check the key and that Google Photorealistic 3D Tiles is in your Cesium ion assets. Showing map buildings.'); } });
       t.addEventListener('load-tile-set', () => msg(''));
+      t.addEventListener('load-model', ({ scene: m }) => m.traverse(o => { if (o.material?.color) o.material.color.setScalar(dim); }));
       scene.add(t.group);
       return t;
     }
@@ -170,6 +175,11 @@
       const fc = document.createElement('canvas'); fc.width = fc.height = 256; const f = fc.getContext('2d');
       f.fillStyle = '#e6e2da'; f.fillRect(0, 0, 256, 256);
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { f.fillStyle = (r * 7 + c * 3) % 5 ? '#4d6478' : '#7f9bb3'; f.fillRect(c * 32 + 5, r * 32 + 7, 22, 18); }
+      /* lit windows for evening and night: warm, white or blue, at different brightness */
+      const ec = document.createElement('canvas'); ec.width = ec.height = 256; const e2 = ec.getContext('2d');
+      e2.fillStyle = '#000'; e2.fillRect(0, 0, 256, 256);
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const h = Math.sin(r * 91.7 + c * 37.3) * 43758.5 % 1; if (Math.abs(h) < 0.42) { const a = 0.35 + Math.abs(h); e2.fillStyle = Math.abs(h) < 0.08 ? `rgba(150,195,255,${a})` : Math.abs(h) < 0.25 ? `rgba(255,236,200,${a})` : `rgba(255,190,110,${a})`; e2.fillRect(c * 32 + 5, r * 32 + 7, 22, 18); } }
+      const etex = new T.CanvasTexture(ec); etex.colorSpace = T.SRGBColorSpace; etex.wrapS = etex.wrapT = T.RepeatWrapping; etex.repeat.set(1 / 28, 1 / 28);
       const ftex = new T.CanvasTexture(fc); ftex.colorSpace = T.SRGBColorSpace; ftex.wrapS = ftex.wrapT = T.RepeatWrapping; ftex.repeat.set(1 / 28, 1 / 28);
       const geos = [], cols = [], tint = new T.Color();
       const PAL = ['#f1ede4', '#d9dde2', '#e8dccb', '#c9d3dc', '#f4f1ea', '#bfc8cf', '#dcd2c2'];
@@ -194,7 +204,8 @@
       const merged = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g), false);
       geos.forEach(g => g.dispose());
       merged.computeVertexNormals();
-      osm = new T.Mesh(merged, new T.MeshStandardMaterial({ map: ftex, vertexColors: true, roughness: 0.6, metalness: 0.1 }));
+      osm = new T.Mesh(merged, new T.MeshStandardMaterial({ map: ftex, emissiveMap: etex, emissive: '#ffffff', emissiveIntensity: 0, vertexColors: true, roughness: 0.6, metalness: 0.1 }));
+      wx = null; weatherTick();
       scene.add(osm);
       msg('');
     }
@@ -217,11 +228,66 @@
         await loadOsm(lat, lon);
       }
       credit();
+      wx = null; weatherTick();
     }
     function credit() {
       const c = $('sgr-credit'); if (!c) return;
       c.textContent = tiles ? 'Google · Cesium ion' + (tiles.getAttributions ? ' · ' + tiles.getAttributions().map(a => a.value).filter(v => typeof v === 'string').join(' ').replace(/<[^>]+>/g, '').slice(0, 120) : '')
         : '© OpenStreetMap contributors · Imagery © Esri';
+    }
+
+    /* ---------- live weather in the real city (from the Weather page's NEA data) ---------- */
+    const SKY = {
+      morning: ['#5b8fc6', '#a9c8e3', '#f4cfa4', '#e9d6c0', 1.25, 1.9, 1],
+      afternoon: ['#2e72be', '#7db2e2', '#d3e7f6', '#cfe2f2', 1.4, 2.2, 1],
+      evening: ['#252b66', '#9a4f7d', '#f2985a', '#b98a86', 1.0, 1.3, 0.8],
+      night: ['#060a22', '#16224a', '#33406e', '#1a2440', 0.7, 0.25, 0.58]
+    };
+    const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
+    function weatherTick() {
+      if (!T || disposed) return;
+      const [, lat, lon] = PLACES[place];
+      const w = opts.bridge?.getWeatherAt?.(lon, lat); if (!w) return;
+      const ph = SKY[w.phase] ? w.phase : 'afternoon', P = SKY[ph], wet = w.raining ? Math.max(0.4, w.rainIntensity || 0.6) : 0;
+      const cloudy = !!(w.area && /cloud|part|rain|storm|haze/.test(w.area.k || ''));
+      const el = $('sgr-wx');
+      if (el) el.textContent = `${PLACES[place][0]} · ${w.icon || ''} ${w.area?.text || ''}${w.temp != null ? ' · ' + Math.round(w.temp) + '°C' : ''}`;
+      if (wx && wx.ph === ph && wx.wet === wet && wx.cloudy === cloudy) { wx.storm = w.storm; return; }
+      wx = { ph, wet, cloudy, storm: w.storm };
+      const c = api.skyC.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 256), grey = wet ? 0.45 : 0;
+      g.addColorStop(0, mix(P[0], '#5d6670', grey)); g.addColorStop(0.6, mix(P[1], '#7b848c', grey)); g.addColorStop(1, mix(P[2], '#9aa2a8', grey));
+      c.fillStyle = g; c.fillRect(0, 0, 4, 256); skyT.needsUpdate = true;
+      scene.fog.color.set(mix(P[3], '#8c949b', grey)); scene.fog.near = wet ? 900 : 2500; scene.fog.far = wet ? 6000 : 14000;
+      hemi.intensity = P[4] * (wet ? 0.8 : 1); sun.intensity = P[5] * (wet || cloudy ? 0.55 : 1);
+      dim = P[6] * (wet ? 0.85 : 1);
+      tiles?.group.traverse(o => { if (o.material?.color) o.material.color.setScalar(dim); });
+      if (ground) ground.material.color.setScalar(dim);
+      if (osm) { osm.material.color.setScalar(dim); osm.material.emissiveIntensity = ph === 'night' ? 1.1 : ph === 'evening' ? 0.5 : 0; }
+      if (!rain) {
+        const N = PHONE ? 2500 : 6000, pos = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 1400; pos[i * 3 + 1] = Math.random() * 700; pos[i * 3 + 2] = (Math.random() - 0.5) * 1400; }
+        const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(pos, 3));
+        rain = new T.Points(rg, new T.PointsMaterial({ color: '#cfe0f0', size: 2.2, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(rain);
+      }
+      rain.visible = !!wet && !CALM; rain.material.opacity = 0.35 + wet * 0.4;
+      if (!clouds) {
+        clouds = new T.Group(); scene.add(clouds);
+        for (let i = 0; i < 14; i++) {
+          const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false }));
+          sp.position.set((Math.random() - 0.5) * 5000, 650 + Math.random() * 250, (Math.random() - 0.5) * 5000); sp.scale.set(900 + Math.random() * 700, 360, 1); clouds.add(sp);
+        }
+      }
+      clouds.visible = cloudy || !!wet;
+      clouds.children.forEach(sp => { sp.material.color.set(wet ? '#7d858c' : ph === 'night' ? '#39415a' : '#f4f6f8'); sp.material.opacity = wet ? 0.75 : 0.5; });
+    }
+    function weatherStep(dt) {
+      if (rain?.visible) {
+        const a = rain.geometry.attributes.position, arr = a.array;
+        for (let i = 1; i < arr.length; i += 3) { arr[i] -= dt * 420; if (arr[i] < 0) arr[i] += 700; }
+        a.needsUpdate = true; rain.position.set(ctl.target.x, 0, ctl.target.z);
+      }
+      if (clouds?.visible) clouds.children.forEach(sp => { sp.position.x += dt * 8; if (sp.position.x > 2500) sp.position.x = -2500; });
+      if (wx?.storm && !CALM) { nextBolt -= dt; if (nextBolt <= 0) { nextBolt = 6 + Math.random() * 10; fx.push(SPAWN.lightning(new T.Vector3(ctl.target.x + (Math.random() - 0.5) * 1600, 0, ctl.target.z + (Math.random() - 0.5) * 1600))); } }
     }
 
     /* ---------- disasters ---------- */
@@ -370,7 +436,8 @@
         armed = armed === b.dataset.k ? '' : b.dataset.k;
         host.querySelectorAll('[data-sgr="dis"]').forEach(x => { const on = x.dataset.k === armed; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
         hint(armed ? (armed === 'quake' ? 'Tap anywhere to start the earthquake.' : `Tap the city to drop the ${b.textContent.toLowerCase()}.`) : 'Pick a disaster, then tap the city.');
-      } else if (a === 'clear') { clearFx(); hint('Cleared. Pick a disaster, then tap the city.'); }
+      } else if (a === 'island') { opts.onIsland?.(); }
+      else if (a === 'clear') { clearFx(); hint('Cleared. Pick a disaster, then tap the city.'); }
       else if (a === 'keyoff') { try { localStorage.removeItem(KEY); } catch {} keyBox(); if (T) load(place); }
     });
     host.addEventListener('submit', e => {
@@ -388,6 +455,7 @@
       if (document.hidden) return;
       const dt = Math.min(0.05, clock.getDelta());
       for (let i = fx.length - 1; i >= 0; i--) if (!fx[i].step(dt)) fx.splice(i, 1)[0].end();
+      weatherStep(dt);
       ctl.update();
       if (shake > 0 && !CALM) { cam.position.x += (Math.random() - 0.5) * shake * 6; cam.position.y += (Math.random() - 0.5) * shake * 4; }
       shake = Math.max(0, shake - dt * 0.8);

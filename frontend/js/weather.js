@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const API = 'https://api-open.data.gov.sg/v2/real-time/api/', THREE_URL = 'https://esm.sh/three@0.170.0';
   const DRIVE_JS = './frontend/js/sg-drive.js?v=4';
-  const REAL_JS = './frontend/js/sg-real.js?v=1';
+  const REAL_JS = './frontend/js/sg-real.js?v=2';
   const SAT_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
   const PHONE = matchMedia('(max-width:700px)').matches || matchMedia('(pointer:coarse)').matches;
   const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -94,14 +94,13 @@
     document.getElementById('app').innerHTML = `<div class="gm-page wx-page${isDrive ? ' wx-drive-on' : ''}" id="weather"><header class="dashboard-head gm-head"><h2>Weather</h2></header>
       <div class="wx-top"><div class="wx-top-l"><b id="wx-time" class="wx-time"></b><span class="mut" id="wx-upd" style="font-size:13px"></span></div>
         <div class="wx-modes" role="tablist" aria-label="Weather view">
-          <button type="button" role="tab" class="wx-mode-btn${!isDrive ? ' on' : ''}" data-wx="mode" data-v="map" aria-selected="${!isDrive}">3D Map</button>
+          <button type="button" role="tab" class="wx-mode-btn${S.mode !== 'drive' ? ' on' : ''}" data-wx="mode" data-v="real" aria-selected="${S.mode !== 'drive'}">3D Map</button>
           <button type="button" role="tab" class="wx-mode-btn${S.mode === 'drive' ? ' on' : ''}" data-wx="mode" data-v="drive" aria-selected="${S.mode === 'drive'}">SG Drive</button>
-          <button type="button" role="tab" class="wx-mode-btn${isReal ? ' on' : ''}" data-wx="mode" data-v="real" aria-selected="${isReal}">Real 3D</button>
         </div></div>
       <div class="wx-now" id="wx-now"></div>
       <div id="wx-map-wrap"${isDrive ? ' hidden' : ''}>
         <div class="wx-tools" role="group" aria-label="Pretend disasters"><b class="wx-tl">Pretend disasters</b>${TOOLS.map(([k, l]) => `<button type="button" class="chip" data-wx="tool" data-v="${k}" aria-pressed="false">${l}</button>`).join('')}
-          <button type="button" class="chip" data-wx="rebuild">Rebuild</button></div>
+          <button type="button" class="chip" data-wx="rebuild">Rebuild</button><button type="button" class="chip" data-wx="mode" data-v="real">Zoom into the real city</button></div>
         <div class="wx-stage" id="wx-stage"><canvas id="wx-cv" aria-label="3D map of Singapore with the weather in each area"></canvas><div class="wx-labels" id="wx-labels"></div>
           <div class="wx-ctl" role="group" aria-label="Map controls"><button type="button" data-wx="me" title="Where am I" aria-label="Where am I" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button><button type="button" data-wx="zin" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-wx="zout" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-wx="home" title="Whole island" aria-label="Show the whole island">⌂</button></div><div class="wx-osm" id="wx-osm"></div><div class="wx-hint" id="wx-hint"></div><div class="wx-stats" id="wx-stats"></div><div class="wx-card" id="wx-card" hidden></div><div class="wx-msg" id="wx-msg">Loading the 3D map…</div></div>
         <div class="wx-tools wx-opts" role="group" aria-label="Map options"><b class="wx-tl">Map options</b><button type="button" class="chip${S.clouds ? ' on' : ''}" data-wx="clouds" aria-pressed="${S.clouds}">Show clouds</button><button type="button" class="chip${S.sound ? ' on' : ''}" data-wx="sound" aria-pressed="${S.sound}">Sound effects</button></div>
@@ -198,7 +197,8 @@
     if (!pageEl || !mapWrap || !host) return;
     pageEl.classList.toggle('wx-drive-on', mode !== 'map');
     for (const b of pageEl.querySelectorAll('[data-wx="mode"]')) {
-      const on = b.dataset.v === mode;
+      if (!b.classList.contains('wx-mode-btn')) continue;
+      const on = b.dataset.v === (mode === 'map' ? 'real' : mode);
       b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
     }
     if (mode === 'real') {
@@ -209,7 +209,7 @@
       try {
         if (!window.sgRealMount) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = REAL_JS; sc.onload = ok; sc.onerror = () => { sc.remove(); no(Error('load')); }; document.head.append(sc); });
         if (!$('weather') || S.mode !== 'real') return;
-        driveCtl = window.sgRealMount(host, { bridge: driveBridge });
+        driveCtl = window.sgRealMount(host, { bridge: driveBridge, onIsland: () => void setMode('map') });
       } catch {
         if ($('wx-drive-host') && S.mode === 'real') host.innerHTML = '<div class="wx-drive-loading">Real 3D could not load. Check your internet connection.</div>';
       }
@@ -1886,11 +1886,10 @@
     S.armed = ''; S.down = 0; S.sel = '';
     const wantDrive = window.__wxWantMode === 'drive';
     window.__wxWantMode = '';
-    S.mode = wantDrive ? 'drive' : 'map';
+    S.mode = wantDrive ? 'drive' : 'real'; // the 3D Map tab opens on the real city; Whole island shows the island map
     page();
     void load();
-    if (S.mode === 'drive') void setMode('drive', { force: true });
-    else void start3d();
+    void setMode(S.mode, { force: true });
     refresh();
   };
 })();
