@@ -90,7 +90,8 @@
 :root[data-design=new] .sc-tile i[data-scene-art=city]{background:linear-gradient(#0000 40%,#141033 40%) 8% 100%/14% 100% no-repeat,linear-gradient(#0000 22%,#09081c 22%) 30% 100%/16% 100% no-repeat,linear-gradient(#0000 50%,#141033 50%) 55% 100%/18% 100% no-repeat,linear-gradient(#0000 30%,#09081c 30%) 82% 100%/18% 100% no-repeat,radial-gradient(circle,#ffd98a 0 1px,#0000 1.5px) 0 0/6px 7px,linear-gradient(#05061a,#141245 45%,#3a1d5e 80%,#7b3b72)}
 
 /* Show only the scene: the eye button beside the scene switch on Home hides every box; any tap or key brings them back */
-:root[data-design=new] .ht-peek{display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid #ffffff38;border-radius:50%;background:#ffffff24;color:#ffffffd9;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);flex:none}
+:root[data-design=new] .ht-peek .svi{width:18px;height:18px;margin:0!important}
+:root[data-design=new] .ht-peek{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #ffffff38;border-radius:50%;background:#ffffff24;color:#ffffffd9;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);flex:none}
 :root[data-design=new] .ht-peek:hover{background:#ffffff40;color:#fff;box-shadow:none}
 :root[data-design=new][data-tone=light] .ht-peek{border-color:#1c205026;background:#ffffffb3;color:#1c2050}
 html.scene-only body>*:not(canvas){opacity:0!important;pointer-events:none!important;transition:opacity .45s ease}

@@ -1,6 +1,6 @@
 /* Global non-draggable auto-sizing textareas across every page */
 textarea{resize:none!important}
-textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overflow-y:hidden}
+:where(textarea:not(.fx-ta):not(.obs-ed-ta)){field-sizing:content;min-height:44px;overflow-y:auto}
 #askin{min-height:36px;max-height:140px;overflow-y:auto}
 /* Help App Features: collapsible sections, crisp version row alignment & 5-per-page pagination */
 .help-grp{margin:10px 0 14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--zone) 45%,var(--bg));padding:10px 12px}

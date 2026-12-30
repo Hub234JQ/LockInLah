@@ -1,5 +1,5 @@
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=773; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=778; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -229,8 +229,11 @@ function markUpdateSeen(){
   const skip=el=>!el||el.tagName!=='TEXTAREA'||el.classList.contains('fx-ta')||el.classList.contains('obs-ed-ta');
   const fit=el=>{
     if(skip(el))return;
+    const cs=getComputedStyle(el);
+    if(cs.fieldSizing==='content')return;
     el.style.height='auto';
-    const maxH=el.id==='askin'?140:0;
+    const cssMax=parseFloat(cs.maxHeight)||0;
+    const maxH=el.id==='askin'?140:cssMax;
     const next=el.scrollHeight+2;
     if(maxH&&next>maxH){el.style.height=maxH+'px';el.style.overflowY='auto'}
     else{el.style.height=Math.max(40,next)+'px';el.style.overflowY='hidden'}
