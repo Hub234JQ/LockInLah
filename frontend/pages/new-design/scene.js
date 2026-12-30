@@ -34,7 +34,7 @@ function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&
 function sceneNow(){const v=scenePick();if(v==='off')return '';return 'night'} // every scene left is a night scene
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
-function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=5';s.defer=true;document.head.appendChild(s)}
+function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=6';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){

@@ -6,10 +6,37 @@
    - Part 4: Sea (tide) & City (city) (#night-scene) — moonlit ocean with lighthouse & sailboat; layered night skyline with waterfront
    All canvases maintain 1:1 square pixel aspect ratio across phones and laptops, pause when hidden, and draw one frame on reduced motion. */
 
+/* Give the computer's power to the AI when it needs it: while an AI request is running (LM Studio, Ollama, Gemini,
+   OpenRouter and the like) the scene pauses, and on pages other than Home it draws 12 times a second instead of 24-30. */
+(() => {
+  if (window.sceneFps) return;
+  const AI = /^https?:\/\/(localhost|127\.0\.0\.1)(:(1234|11434|8080|5001))?\/|generativelanguage\.googleapis\.com|openrouter\.ai|api\.anthropic\.com|api\.openai\.com|api\.mistral\.ai|api\.cerebras\.ai/;
+  let busy = 0, until = 0; const real = window.fetch;
+  if (typeof real === 'function') window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : input?.url || String(input || '');
+    if (!AI.test(url)) return real.apply(this, arguments);
+    busy++; const done = () => { busy = Math.max(0, busy - 1); until = performance.now() + 1500; };
+    const p = real.apply(this, arguments); p.then(done, done); return p;
+  };
+  window.sceneFps = base => busy > 0 || performance.now() < until ? 0 : window.VIEW === 'start' ? base : Math.min(base, 12);
+})();
+
 (() => {
   'use strict';
   const root = document.documentElement;
   const phone = () => innerWidth < 700;
+  /* Time of day: every scene follows the clock (morning 6-10, afternoon 10-17, evening 17-19, night).
+     Night is the scene as drawn; the other times lay a day sky over it and light the land with haze.
+     window._scenePhase = 'morning' | 'afternoon' | 'evening' | 'night' forces one (for testing). */
+  const PH = {
+    morning: { sky: [[0, '#5b8fc6'], [.6, '#a9c8e3'], [1, '#f4cfa4']], a: .9, haze: 'rgba(172,196,226,', far: .55, near: .3, all: .14 },
+    afternoon: { sky: [[0, '#2e72be'], [.6, '#7db2e2'], [1, '#d3e7f6']], a: .94, haze: 'rgba(178,208,238,', far: .6, near: .34, all: .18 },
+    evening: { sky: [[0, '#252b66'], [.55, '#9a4f7d'], [1, '#f2985a']], a: .8, haze: 'rgba(176,104,122,', far: .42, near: .2, all: .08 }
+  };
+  const phase = () => { const o = window._scenePhase; if (o) return o; const h = new Date().getHours(); return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'afternoon' : h >= 17 && h < 19 ? 'evening' : 'night'; };
+  const seen = {}, phaseChanged = k => { const p = phase(); if (seen[k] === p) return false; seen[k] = p; return true; };
+  function skyGrade(c, w, hz) { const p = PH[phase()]; if (!p) return; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = p.a; c.fillStyle = makeGrad(c, 0, 0, 0, hz, p.sky); c.fillRect(0, 0, w, hz); c.restore(); }
+  function haze(cvs, k) { const p = PH[phase()]; if (!p || !p[k]) return; const x = cvs.getContext('2d'); x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = p.haze + p[k] + ')'; x.fillRect(0, 0, cvs.width, cvs.height); x.restore(); }
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const R = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -117,6 +144,7 @@
     return out;
   }
   function drawStars(c, stars, t) {
+    if (phase() === 'morning' || phase() === 'afternoon') return; // no stars in daylight
     for (const s of stars) {
       const tw = .65 + .35 * Math.sin(t * s.f + s.o);
       c.fillStyle = `rgba(${s.col},${s.base * tw})`;
@@ -247,6 +275,7 @@
       // Valley mist between far and near ridges
       lf.fillStyle = makeGrad(lf, 0, hz * .65, 0, hz, [[0, 'rgba(20,42,72,0)'], [1, 'rgba(24,52,82,.34)']]);
       lf.fillRect(0, hz * .65, W, hz * .35);
+      haze(landFar, 'far');
 
       // Near dark shore ridge + irregular pine treeline + tiny remote cabin light for scale
       [landNear] = mkCanvas(W, hz);
@@ -270,6 +299,7 @@
       ln.beginPath(); ln.moveTo(cx0 - 5, cy0 - 4); ln.lineTo(cx0, cy0 - 8); ln.lineTo(cx0 + 5, cy0 - 4); ln.closePath(); ln.fill();
       ln.fillStyle = 'rgba(255,195,110,.92)';
       ln.fillRect(cx0 - 1, cy0 - 2.5, 2.2, 2);
+      haze(landNear, 'near');
 
       glowSpr = makeGlowSprite(64, 'rgba(255,205,130,.55)', 'rgba(255,170,90,.16)', 'rgba(255,150,70,0)');
       film = makeFilmOverlay(W, H, .36, 7);
@@ -305,7 +335,8 @@
 
     function frame(now) {
       raf = 0; if (!on) return;
-      const fps = phone() ? 24 : 30;
+      if (phaseChanged('aurora')) { W = 0; size(); }
+      const fps = sceneFps(phone() ? 24 : 30);
       if (now - last < 1000 / fps - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(.08, (now - (last || now)) / 1000); last = now;
       const t = (now - t0) / 1000, c = cx;
@@ -341,6 +372,7 @@
       }
       c.globalAlpha = 1;
 
+      skyGrade(c, W, hz);
       // Occasional slow shooting star
       if (!shoot && !still() && Math.random() < .0035) shoot = { x: W * R(.3, .88), y: hz * R(.06, .28), life: 0 };
       if (shoot) {
@@ -429,6 +461,7 @@
       [landFar] = mkCanvas(W, hz);
       const lf = landFar.getContext('2d');
       drawMountainSil(lf, hz - H * .04, H * .19, Math.max(4, W / 110), '#0a0d1b', 2.4);
+      haze(landFar, 'far');
       [rimMask, rc] = mkCanvas(W, hz);
 
       // Near dark mountain ridge + rocky promontory + 5-story Japanese pagoda + crooked pines
@@ -467,6 +500,7 @@
         ln.fillRect(tx - 1, ty - ph * .09, 2, ph * .1);
       }
 
+      haze(landNear, 'near');
       // Tiny festival boats & shoreline lanterns for human scale
       boats = [
         { x: W * .34, y: hz + 3, vx: W * .0025, col: '255,195,115' },
@@ -578,7 +612,8 @@
 
     function frame(now) {
       raf = 0; if (!on) return;
-      if (now - last < 1000 / (phone() ? 24 : 30) - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
+      if (phaseChanged('hanabi')) { W = 0; size(); }
+      if (now - last < 1000 / sceneFps(phone() ? 24 : 30) - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(.07, (now - (last || now)) / 1000); last = now;
       step(now, dt);
 
@@ -587,6 +622,7 @@
       c.fillStyle = makeGrad(c, 0, 0, 0, hz, [[0, '#020309'], [.65, '#070a1b'], [1, `rgb(${12 + (gl[0] * .09) | 0},${14 + (gl[1] * .07) | 0},${30 + (gl[2] * .09) | 0})`]]);
       c.fillRect(0, 0, W, hz);
       drawStars(c, stars, now / 1000);
+      skyGrade(c, W, hz);
 
       // Smoke clouds illuminated by current sky glow & recent flash
       c.globalCompositeOperation = 'lighter';
@@ -680,6 +716,7 @@
       const skyScatter = b.createRadialGradient(mx, my, mr, mx, my, Math.max(W, H) * .65);
       skyScatter.addColorStop(0, 'rgba(180,195,245,.22)'); skyScatter.addColorStop(.4, 'rgba(95,115,180,.07)'); skyScatter.addColorStop(1, 'rgba(0,0,0,0)');
       b.fillStyle = skyScatter; b.fillRect(0, 0, W, hz);
+      skyGrade(b, W, hz);
 
       // Moon corona + crisp lunar disc with natural Maria
       const halo = b.createRadialGradient(mx, my, mr * .8, mx, my, mr * 5.2);
@@ -756,6 +793,7 @@
       const boat = { x: .24, v: 1 / 120 };
       const film = makeFilmOverlay(W, H, .34, 7);
 
+      haze(base, 'all');
       return (c, t, dt) => {
         c.drawImage(base, 0, 0);
         drawStars(c, stars, t);
@@ -854,6 +892,7 @@
       // Twilight-to-midnight sky with warm urban glow dome near horizon
       b.fillStyle = makeGrad(b, 0, 0, 0, hz, [[0, '#040618'], [.35, '#13113e'], [.68, '#381e59'], [.88, '#7a3763'], [1, '#b65c6e']]);
       b.fillRect(0, 0, W, hz);
+      skyGrade(b, W, hz);
 
       // True transparent crescent moon via offscreen destination-out (no dark disc blocking stars!)
       const mx0 = W * .18, my0 = H * .15, mr0 = Math.max(10, Math.min(W, H) * .034);
@@ -947,6 +986,7 @@
       };
       wins.forEach(paintWin);
 
+      haze(base, 'all');
       // Pre-bake smooth blurred waterfront reflection (downscaled flipped skyline + windows, zero barcode stripes)
       const [skyBake, sb] = mkCanvas(W, hz);
       sb.drawImage(base, 0, 0, W, hz, 0, 0, W, hz);
@@ -1068,7 +1108,8 @@
     }
     function frame(now) {
       raf = 0; if (!cur || !S) return;
-      if (now - last < 1000 / (phone() ? 24 : 30) - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
+      if (phaseChanged('night')) { W = 0; size(); }
+      if (now - last < 1000 / sceneFps(phone() ? 24 : 30) - 2 && !still()) { raf = requestAnimationFrame(frame); return; }
       const dt = Math.min(.08, (now - (last || now)) / 1000); last = now;
       S(cx, now / 1000, dt);
       if (!still() && !document.hidden) raf = requestAnimationFrame(frame);
