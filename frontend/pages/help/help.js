@@ -277,6 +277,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:792,d:'2026-12-31',items:[['fix','bolt','Weather','The 3D map and SG Drive run smoother: they lower detail by themselves when the computer is slow, and the moving background pauses on 3D pages','Weather',''],['fix','spark','Look','Time of day buttons now show a small sky for each time, and the City keeps the same buildings at every time','Settings','','']]},
 {n:791,d:'2026-12-31',items:[['better','map','Weather','Merged SG Drive into Weather: switch between the 3D Map and SG Drive live wallpaper, with real-time Singapore weather, rain, lightning and Drive nearby buttons','Cool stuff → Weather','Weather','']]},
 {n:790,d:'2026-12-31',items:[['new','spark','Look','Settings > Look > Scene has Time of day buttons (Auto, Morning, Afternoon, Evening, Night) to try each sky','Settings','','']]},
 {n:788,d:'2026-12-31',items:[['new','spark','Look','Every scene now follows the clock: morning, afternoon, evening and night skies','Settings',''],['fix','bolt','Look','The moving scene pauses while the AI is answering and moves slower away from Home, so the site and AI run faster','Settings','','']]},
