@@ -22,4 +22,10 @@ If someone edits `index.html` directly, the same command copies that change back
 
 To add a file, create it in a feature folder, add its path to `order.txt`, then run sync. All files in `pages/` share the same names, so do not use the same function name twice.
 
+## Pages that load when opened
+
+`lazy.txt` lists pages whose code loads only the first time someone uses them, so the phone starts faster. Sync moves their functions to `parts/<name>.js` and leaves a small stand-in for each one that other code calls (`parts/doors.js`). State, start-up code and event listeners stay in `index.html`, so nothing changes in how the page works. You still edit the files in `pages/` as usual and run sync. Never edit `parts/` by hand.
+
+If a part loads straight away on the first screen, it brings no speed-up. Open the site, run `lilParts()` in the browser console, and it says which function asked for it. Add `-thatFunction` to its line in `lazy.txt` to keep that function in `index.html`.
+
 Files in `js/` are not part of `index.html`. After you change one, raise its `?v=` number where it is loaded (`pages/whole-page/end.html` or the page that opens it) and in `sw.js`.

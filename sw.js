@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v766';
+const CACHE = 'revision-quiz-app-shell-v767';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
@@ -8,6 +8,8 @@ const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map
 const files = ['manifest.webmanifest', 'frontend/css/privacy.css', 'frontend/js/karaoke-romaji.js?v=4', 'frontend/js/phone-audio-relay.js?v=5', 'frontend/js/phone-audio-capture.js?v=1', 'frontend/js/compilation-export-worker.js?v=8', 'frontend/js/watch-scene-scanner.js?v=1', 'frontend/js/watch-scene-worker.js?v=1', 'frontend/js/media-directory-workbook.js', 'frontend/js/private-manga.js?v=8', 'frontend/js/sg-mrt-classic.js?v=5', 'frontend/js/sg-mrt.js?v=19', 'frontend/js/guitar-chords.js?v=7', 'frontend/js/chess-3d-view.js?v=7', 'frontend/js/lang-learn.js?v=9', 'frontend/js/tcg-rules.js?v=4', 'frontend/js/tcg-battle.js?v=8', 'frontend/js/poke-tcg.js?v=35', 'frontend/js/analytics-media.js?v=29', 'frontend/js/ai-diagnostics.js?v=1', 'frontend/js/ksing-analyzer.js?v=50', 'frontend/js/ideas.js?v=8', 'frontend/js/hacker-checks.js?v=3', 'frontend/js/sg-news.js?v=4', 'frontend/js/gmail-reader.js?v=3', 'frontend/js/daily-read.js?v=10', 'frontend/js/dance.js?v=5', 'frontend/js/courts.js?v=3', 'frontend/js/weather.js?v=12','frontend/js/board-games.js?v=5', 'frontend/js/table-games.js?v=2', 'frontend/js/sport-games.js?v=2', 'frontend/js/cooking.js?v=2', 'frontend/js/ice-breaker.js?v=3', 'frontend/js/piano.js?v=1', 'frontend/js/learn-new.js?v=1', 'frontend/js/anime-list.js?v=3', 'frontend/js/video-analyzer.js?v=20', 'frontend/js/video-fit-worker.js?v=1', 'frontend/js/video-shrink.js?v=3', 'frontend/js/video-shrink-worker.js?v=2', 'frontend/js/study-helpers.js?v=6', 'frontend/js/office-view.js?v=1', 'frontend/js/daily-quiz.js?v=8', 'frontend/js/guide.js?v=4', 'frontend/js/site-debug.js?v=12', 'icons/badge-96.png', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico', 'frontend/js/storage-analyzer.js?v=15', 'frontend/js/cam-kit.js?v=8', 'frontend/js/anime-jutsu.js?v=7', 'frontend/js/jutsu-sound.js?v=2', 'frontend/js/anime-face.js?v=7', 'frontend/js/photo-booth.js?v=5', 'frontend/js/fog-mirror.js?v=6', 'frontend/js/admin-permissions.js?v=20', 'frontend/js/ai-server.js?v=11', 'frontend/js/revi-selfcheck.js?v=1', 'frontend/js/revi-grow.js?v=1', 'frontend/js/revi-schedule.js?v=3', 'frontend/js/ai-facts.js?v=8', 'frontend/js/revi-live.js?v=57', 'frontend/js/revi-actions.js?v=3', 'frontend/js/revi-session.js?v=27', 'frontend/js/revi-models.js?v=5', 'frontend/js/revi-anime.js?v=8', 'frontend/js/revi-art.js?v=8', 'frontend/js/revi-memory.js?v=5', 'frontend/js/revi-plan.js?v=2', 'frontend/js/revi-sg.js?v=1', 'frontend/js/aurora-scene.js?v=4', 'frontend/js/revi-routines.js?v=1', 'frontend/js/revi-flow.js?v=35', 'frontend/js/revi-research.js?v=6', 'frontend/js/revi-companion.js?v=2', 'frontend/js/revi-files.js?v=8', 'frontend/libraries/jszip/jszip.min.js?v=1', 'frontend/js/revi-office.js?v=1', 'frontend/js/revi-edit.js?v=1', 'frontend/libraries/pdf-lib/pdf-lib.min.js?v=1', 'frontend/js/revi-vox.js?v=13', 'frontend/js/revi-english-worker.js?v=2', 'frontend/js/revi-vrm.js?v=23', 'frontend/js/noema.js?v=159', 'frontend/js/revi-search.js?v=8', 'frontend/js/revi-answers.js?v=16'];
 const MOVED = [['js/', 'frontend/js/'], ['scenes/', 'assets/scenes/'], ['vendor/', 'frontend/libraries/']];
 const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
+// Pages that load their code when first opened (frontend/lazy.txt). Each address carries ?v=, so a saved copy is always right.
+const partsRoot = new URL('frontend/parts/', app).href;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -21,6 +23,9 @@ self.addEventListener('install', event => {
     for (const path of files) (path.startsWith('frontend/js/') && !start.has(path) ? later : now).push(new URL(path, app).href);
     await cache.addAll(now);
     await Promise.allSettled(later.map(async url => { const old = await caches.match(url); if (old) await cache.put(url, old); }));
+    // Save every lazy page now, so each one opens offline too. Copy it from the last version when it did not change.
+    const parts = [...new Set([...page.matchAll(/'\.\/(frontend\/parts\/[a-z0-9-]+\.js\?v=[0-9a-f]+)'/g)].map(m => new URL(m[1], app).href))];
+    await Promise.allSettled(parts.map(async url => { const old = await caches.match(url); if (old) await cache.put(url, old); else await cache.add(url); }));
     await Promise.allSettled(sdk.map(url => cache.add(url)));
     await self.skipWaiting();
   })());
@@ -185,7 +190,7 @@ self.addEventListener('fetch', event => {
       // Slow or stalled network: open the saved copy. The page then finds the new version by itself.
       return Promise.race([latest, new Promise(resolve => setTimeout(() => resolve(saved), 350))]);
     })());
-  } else if (assets.has(url.href)) {
+  } else if (assets.has(url.href) || (url.href.startsWith(partsRoot) && url.search)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(request);

@@ -1,0 +1,19 @@
+# Pages whose code loads only the first time someone uses them, so the phone starts faster.
+# One line each: a part name, then the files or folders (ending in /) it takes. node tools/site.mjs sync does the rest.
+# Leave out code the first screen needs: it would load straight away anyway. To check, open the site and run lilParts() in the console.
+watch frontend/pages/watch/ -checkDailyFolderSync
+manga frontend/pages/manga/ -mgOtherReset -mgClearLinkCatalog -mgOtherDataKey -mgOtherAccountDataKey -mgOtherKey
+karaoke frontend/pages/karaoke/
+tracker frontend/pages/tracker/ -trackerUser -tkLoad
+anime frontend/pages/anime/ -storyEndAccess -storyClearRestricted
+help frontend/pages/help/ -helpDot
+admin frontend/pages/admin/ -usagePage -accountRole -usageOn -usageGuest -adminCheck -memberPing
+timetable frontend/pages/timetable/ -ovIso -landing -ovDayScheduleData -ovValidDate -ovDay -ovWeekNum -ovGetClasses -ovW1 -ovMk -ovOwnClasses
+files frontend/pages/files/
+games frontend/pages/games/ -arcPuzLast -rhStop -pauseGuessClock
+quiz frontend/pages/quiz/ -fairOptions -bonusQuizOwner -stopUnlimitedQuizHint -stopBonusClip -updateQuizClock -firstName -watchAnimeAccess -canOpenUnlimitedQuiz -clearRestrictedAnimeRun -clearUnlimitedCover -redrawAnimeTabs -animeAccessRef -maskEmail -coins -dqMin -autoJoinLiveInvite -coinsCatchUp -fitQuiz
+fun frontend/pages/fun/ -funAllCatalog -funLoadFolders -funDefaultFolders -animeFolder -musicFolder
+friends frontend/pages/friends/ -signedUser
+notes frontend/pages/notes/ -clsCheck -clsNotifOn -ntTodayIso -ntLoad -ntUnreadAlertCount -ntCheckReminders -ntUpcomingTimetable -ntUpcomingNotes -ntLeadMins -ntLinkTT -ntQueuePushSync -ntPauseBreak -ntPopDays -ntSyncBackgroundPush -ntPushUrl -dqNotifKey -ntFireBrowserNotif -rtCheck -rtList
+settings frontend/pages/settings/ -appInstallButton -enterApp -checkTimelineReminders -runDailyAutoBackup -autoBakCfg -autoBakDB -buildBackupPayload -refreshAutoBakList -backupKey -autoBakMine
+ai frontend/pages/ai/ -expireChatHistory -chatVV

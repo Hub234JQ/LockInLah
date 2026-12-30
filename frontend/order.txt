@@ -51,6 +51,8 @@ frontend/css/new-design/home-today.css
 frontend/css/new-design/curves.css
 frontend/css/new-design/scene.css
 frontend/pages/whole-page/body.html
+frontend/pages/shared/page-parts.js
+frontend/parts/doors.js
 frontend/pages/quiz/aml-questions.js
 frontend/pages/new-design/switch.js
 frontend/pages/shared/timers.js

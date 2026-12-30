@@ -66,6 +66,7 @@ Each rule below has a test in `tests/`. If your change makes one fail, you undid
 - Commit `index.html` with LF only.
 - When you share a folder with other sessions: never stash, reset or switch branches there, and commit only the files you changed.
 - Edit the small files in `frontend/`, then run `node tools/site.mjs sync`. Don't create `src/`, `js/`, `css/` or `workers/` again.
+- Pages listed in `frontend/lazy.txt` load their code when first opened. Edit their files in `frontend/pages/` as usual and run sync; never edit `frontend/parts/`. See `frontend/README.md`.
 - After a change users can see, add a plain line to `CHANGES` in `frontend/pages/help/help.js`.
 - Write for the owner in short, plain words. They often read on a phone.
 - If this laptop has `AGENTS.md` (private, not on GitHub), read it too. It holds more owner notes.

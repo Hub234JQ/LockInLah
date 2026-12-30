@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {createRequire} from 'node:module';
+const wholePage=createRequire(import.meta.url)('./whole-page.cjs'); // the page's code, with pages that load later put back
 
 const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const window = {};
@@ -36,7 +38,7 @@ test('chart and explanation routes preserve follow-up context',()=>{
   assert.equal(request.useModel,true);
 });
 test('temporary bridge requires local-only routing even if cloud is selected',async()=>{
-  const html=read('index.html');
+  const html=wholePage();
   const factory=html.slice(html.indexOf('function reviSessionProvider('),html.indexOf('window.aiBridge='));
   const provider=runInNewContext(factory+';reviSessionProvider()',{
     FEAT:{ai:true},provNow:()=> 'openrouter',
@@ -107,7 +109,7 @@ test('direct video requests go to the catalogue while questions stay conversatio
 });
 
 test('animation results need positive evidence and exclude mixed formats',()=>{
-  const mixed=runInNewContext(read('index.html').match(/const AW_P1_MIXED_FORMAT=(.+);/)[1]);
+  const mixed=runInNewContext(wholePage().match(/const AW_P1_MIXED_FORMAT=(.+);/)[1]);
   const match=(title,keywords)=>window.reviSession.animationMatch({title,keywords},mixed);
   assert.equal(match('Anime episode 1','2d'),true);
   assert.equal(match('Untitled','anime'),false);
@@ -141,7 +143,7 @@ test('save requests require an exact title or a numbered selection',()=>{
 });
 
 test('account transaction must complete and the Library search must see the saved row',async()=>{
-  const html=read('index.html');
+  const html=wholePage();
   const fn = name => {
     const start=html.indexOf('function '+name+'(');
     assert.ok(start>=0);

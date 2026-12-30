@@ -1,7 +1,7 @@
 /* prints a JSON list of names that are used but never declared: "file:line name" (run by names-exist.test.cjs) */
 const fs = require('node:fs'), path = require('node:path'), acorn = require('internal/deps/acorn/acorn/dist/acorn');
 const root = process.argv[2] || path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), files = [];
+const html = require('./whole-page.cjs')(root), files = []; // pages that load later are put back, so their code is checked too
 for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) if (!/type="?(application|importmap|text\/template)/.test(m[1])) files.push(['index.html', m[2], html.slice(0, m.index + m[0].indexOf('>') + 1).split('\n').length - 1, /module/.test(m[1])]);
 for (const f of fs.readdirSync(path.join(root, 'frontend/js'))) if (f.endsWith('.js')) { const s = fs.readFileSync(path.join(root, 'frontend/js', f), 'utf8'); files.push(['frontend/js/' + f, s, 0, /^\s*(import|export)\s/m.test(s)]); }
 const G = new Set(Object.getOwnPropertyNames(globalThis)), missing = new Map(), top = new Set();

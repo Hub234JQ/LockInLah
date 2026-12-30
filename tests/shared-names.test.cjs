@@ -1,7 +1,7 @@
 // The page keeps its const and let names private. A file in frontend/js/ that checks `typeof NAME` for one of them
 // would always get "undefined" and quietly skip its work, so every such name must be shared in navigation.js.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const root=path.join(__dirname,'..'),page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const root=path.join(__dirname,'..'),page=require('./whole-page.cjs')(root);
 const nav=fs.readFileSync(path.join(root,'frontend/pages/shared/navigation.js'),'utf8');
 test('names that separate files read from the page are shared',()=>{
   const hidden=new Set([...page.matchAll(/^(?:const|let|class) ([A-Za-z_$][\w$]*)/gm)].map(m=>m[1]));

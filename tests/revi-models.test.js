@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {createRequire} from 'node:module';
 
 const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const window = {};
@@ -25,7 +26,7 @@ test('respect model availability, custom selections and manual mode',()=>{
   assert.deepEqual([...candidates(large,[small,large],0)],[large]);
 });
 
-const html = read('index.html');
+const html = createRequire(import.meta.url)('./whole-page.cjs')(); // the page's code, with pages that load later put back
 function setup({offline=false,fail=false,partial=false,enabled=true,backup=true}={}){
   const calls=[];
   const env={window:{...window,addEventListener(){}},AbortSignal,PROVS:{lmstudio:{name:'LM Studio',mkey:'model'},openrouter:{name:'OpenRouter'}},
