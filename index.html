@@ -13164,7 +13164,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=792; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=793; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17232,6 +17232,7 @@ const HELP_GUIDE=[
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 const WHATS_NEW=[
+{n:793,d:'2026-12-31',items:[['new','spark','Weather','SG Drive looks more real: street lamps and headlights glow, buildings have smaller windows lit in different colours, and the red tail-light smear is softer','Weather','','']]},
 {n:792,d:'2026-12-31',items:[['fix','bolt','Weather','The 3D map and SG Drive run smoother: they lower detail by themselves when the computer is slow, and the moving background pauses on 3D pages','Weather',''],['fix','spark','Look','Time of day buttons now show a small sky for each time, and the City keeps the same buildings at every time','Settings','','']]},
 {n:791,d:'2026-12-31',items:[['better','map','Weather','Merged SG Drive into Weather: switch between the 3D Map and SG Drive live wallpaper, with real-time Singapore weather, rain, lightning and Drive nearby buttons','Cool stuff → Weather','Weather','']]},
 {n:790,d:'2026-12-31',items:[['new','spark','Look','Settings > Look > Scene has Time of day buttons (Auto, Morning, Afternoon, Evening, Night) to try each sky','Settings','','']]},
