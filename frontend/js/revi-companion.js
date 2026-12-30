@@ -104,11 +104,11 @@
   setTimeout(() => { lastNudge = Date.now() - 18 * MIN; setInterval(tick, MIN); }, 30000);
 
   const css = document.createElement('style');
-  css.textContent = `#rv-nudge{position:fixed;right:18px;bottom:88px;z-index:70;width:min(320px,calc(100vw - 24px));padding:12px 14px;border:1px solid var(--line,#8884);border-radius:14px;background:var(--card,#1d2030);color:var(--ink,inherit);box-shadow:0 12px 30px rgba(0,0,0,.25);font-size:14px;animation:rvn-in .22s ease-out}
+  css.textContent = `body:has(#menufab.open) #rv-nudge{display:none}#rv-nudge{position:fixed;right:18px;bottom:88px;z-index:70;width:min(320px,calc(100vw - 24px));padding:12px 14px;border:1px solid var(--line,#8884);border-radius:14px;background:color-mix(in srgb,var(--card,#1d2030) 30%,#1b1d2e);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#f3f2ff;box-shadow:0 12px 30px rgba(0,0,0,.25);font-size:14px;animation:rvn-in .22s ease-out}
 #rv-nudge.out{opacity:0;transform:translateY(8px);transition:.2s}
 #rv-nudge .rvn-who{font-size:12px;color:var(--co,#a78bfa)}#rv-nudge p{margin:4px 0 10px;line-height:1.4}
 #rv-nudge .rvn-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#rv-nudge .btn{min-height:36px;padding:6px 12px}
-#rv-nudge .rvn-off{margin-left:auto;background:none;border:0;padding:4px;color:var(--mute,#999);font-size:12px;cursor:pointer;text-decoration:underline}
+#rv-nudge .rvn-off{margin-left:auto;background:none;border:0;padding:4px;color:#c3c0de;font-size:12px;cursor:pointer;text-decoration:underline}
 @media(max-width:600px){#rv-nudge{right:12px;bottom:calc(84px + env(safe-area-inset-bottom))}}
 @keyframes rvn-in{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){#rv-nudge{animation:none}}`;
