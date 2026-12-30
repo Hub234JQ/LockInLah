@@ -1,9 +1,10 @@
 /* LockInLah - Weather. A 3D map of Singapore with the live 2-hour forecast (NEA, data.gov.sg) shown over each area,
-   the sky following Singapore time (morning, afternoon, evening, night), and pretend disasters to play with.
-   The island outline is simplified. Three.js is loaded from esm.sh only when this page opens. Nothing is saved. */
+   real aerial satellite ground (Esri World Imagery), textured 3D buildings from OpenStreetMap, time-of-day sky & water,
+   and pretend disasters to play with. Three.js is loaded from esm.sh only when this page opens. Nothing is saved. */
 (function () {
   const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const API = 'https://api-open.data.gov.sg/v2/real-time/api/', THREE_URL = 'https://esm.sh/three@0.170.0';
+  const SAT_URL = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
   const PHONE = matchMedia('(max-width:700px)').matches || matchMedia('(pointer:coarse)').matches;
   const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
   /* lon/lat to km on the map: x east, z south */
@@ -16,7 +17,7 @@
   ];
   const REGIONS = { north: 'North', east: 'East', central: 'Central', west: 'West', south: 'South' };
   const PHASES = { morning: ['Morning', 8.5], afternoon: ['Afternoon', 14], evening: ['Evening', 18.6], night: ['Night', 22] };
-  const SKY = { morning: ['#f6c99a', '#a9d6ff', 0.9], afternoon: ['#8cc8ff', '#cfe9ff', 1.15], evening: ['#ff9466', '#4a3d78', 0.75], night: ['#07102a', '#141f45', 0.22] };
+  const SKY = { morning: ['#f4c095', '#8fc6f8', 0.95], afternoon: ['#63acef', '#c7e3fb', 1.2], evening: ['#e87b58', '#3c3168', 0.78], night: ['#060d24', '#131d42', 0.24] };
   const TOOLS = [['meteor', 'Meteor', 'Tap the map where it should land'], ['tornado', 'Tornado', 'Tap the map to start the tornado'], ['storm', 'Lightning', 'Tap the map to start the storm'], ['wave', 'Giant wave', '', 'A giant wave is coming in from the sea'], ['quake', 'Earthquake', '', 'Earthquake! Press Rebuild to fix the city'], ['volcano', 'Volcano', 'Tap the map to raise a volcano']];
 
   let S = { rain: [], strikes: [], wind: null, me: null, watch: 0, clouds: true, phase: 'live', areas: [], temps: [], at: '', err: '', armed: '', sel: '', down: 0, sound: true };
@@ -63,7 +64,7 @@
 .wx-stats{position:absolute;left:12px;bottom:12px;padding:8px 12px;border-radius:12px;background:rgba(10,14,30,.68);color:#fff;font-size:12.5px;pointer-events:none}.wx-stats:empty{display:none}
 .wx-card{position:absolute;right:12px;top:12px;width:min(260px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:rgba(10,14,30,.8);color:#fff;backdrop-filter:blur(8px)}
 .wx-card h3{margin:0 0 4px;font-size:16px}.wx-card p{margin:0;font-size:13px;opacity:.9}.wx-card .wx-big{font-size:30px;line-height:1.1;margin:4px 0}.wx-card button{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
-.wx-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.wx-tools .chip{min-height:42px}.wx-tools .chip.on{outline:2px solid var(--co,#f59e0b)}.wx-tl{width:100%;font-size:13px;opacity:.75;font-weight:600}.wx-opts .chip.on{outline:0;background:var(--co,#2563eb);color:#fff}
+.wx-tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.wx-tools .chip{min-height:42px}.wx-tools .chip.on{outline:2px solid #f59e0b}.wx-tl{width:100%;font-size:13px;opacity:.75;font-weight:600}.wx-opts .chip.on{outline:0;background:#2563eb;border-color:#2563eb;color:#fff}
 .wx-regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:6px}
 .wx-reg{display:grid;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--line,#8883);background:var(--card,transparent);text-align:left;cursor:pointer;font:inherit;color:inherit}
 .wx-reg b{font-size:15px}.wx-reg .wx-ic{font-size:26px}.wx-reg small{opacity:.75}.wx-src{font-size:12.5px;margin:12px 0 0}
@@ -86,7 +87,7 @@
         <div class="wx-ctl" role="group" aria-label="Map controls"><button type="button" data-wx="me" title="Where am I" aria-label="Where am I" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button><button type="button" data-wx="zin" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-wx="zout" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-wx="home" title="Whole island" aria-label="Show the whole island">⌂</button></div><div class="wx-osm" id="wx-osm"></div><div class="wx-hint" id="wx-hint"></div><div class="wx-stats" id="wx-stats"></div><div class="wx-card" id="wx-card" hidden></div><div class="wx-msg" id="wx-msg">Loading the 3D map…</div></div>
       <div class="wx-tools wx-opts" role="group" aria-label="Map options"><b class="wx-tl">Map options</b><button type="button" class="chip${S.clouds ? ' on' : ''}" data-wx="clouds" aria-pressed="${S.clouds}">Show clouds</button><button type="button" class="chip${S.sound ? ' on' : ''}" data-wx="sound" aria-pressed="${S.sound}">Sound effects</button></div>
       <div class="wx-regions" id="wx-regions"></div>
-      <p class="mut wx-src">Weather from NEA (data.gov.sg): 2-hour forecast, rain gauges, lightning and wind, updated every 5 minutes. The sky follows the time in Singapore. Zoom in to see real buildings from OpenStreetMap (© OpenStreetMap contributors). Your location stays on this device. The disasters are pretend.</p></div>`;
+      <p class="mut wx-src">Weather from NEA (data.gov.sg): 2-hour forecast, rain gauges, lightning and wind, updated every 5 minutes. The sky follows the time in Singapore. Satellite ground © Esri, Maxar, Earthstar Geographics; zoom in to see real 3D buildings from OpenStreetMap (© OpenStreetMap contributors). Your location stays on this device. The disasters are pretend.</p></div>`;
     $('weather').addEventListener('click', tap);
     drawPanels(); drawNow(); clock();
   }
@@ -144,10 +145,10 @@
     else if (a === 'rebuild') { G?.rebuild(); S.armed = ''; armUI(); flashTool(b); flash('The city is rebuilt'); }
     else if (a === 'clouds') { S.clouds = !S.clouds; b.setAttribute('aria-pressed', S.clouds); b.classList.toggle('on', S.clouds); }
     else if (a === 'sound') { S.sound = !S.sound; b.setAttribute('aria-pressed', S.sound); b.classList.toggle('on', S.sound); }
-    else if (a === 'region') { const list = S.areas.filter(x => x.reg === v); if (!list.length) return; const lon = list.reduce((s, x) => s + x.lon, 0) / list.length, lat = list.reduce((s, x) => s + x.lat, 0) / list.length; G?.fly(P(lon, lat), 30); $('wx-stage')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (a === 'region') { const list = S.areas.filter(x => x.reg === v); if (!list.length) return; const lon = list.reduce((s, x) => s + x.lon, 0) / list.length, lat = list.reduce((s, x) => s + x.lat, 0) / list.length; G?.fly(P(lon, lat), 24); $('wx-stage')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (a === 'close') showCard(null);
     else if (a === 'zin' || a === 'zout') G?.zoom(a === 'zin' ? 0.55 : 1.8);
-    else if (a === 'home') G?.fly([0, 0], 62, true);
+    else if (a === 'home') G?.fly([0, 0], PHONE ? 76 : 62, true);
     else if (a === 'me') locate(b);
   }
   let flashT = 0;
@@ -191,6 +192,141 @@
     src.connect(f).connect(g).connect(AC.destination); src.start();
   }
 
+  /* ---------- procedural architectural & natural textures (no external texture assets needed) ---------- */
+  function makeTextures(T) {
+    const mk = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
+    const texOf = (c, repeat = true, srgb = true) => {
+      const t = new T.CanvasTexture(c);
+      if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; }
+      if (srgb) t.colorSpace = T.SRGBColorSpace;
+      t.anisotropy = PHONE ? 2 : 4;
+      return t;
+    };
+    const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+    /* 4 tileable architectural facades + matching night emissive maps (each 4 storeys tall x 4 bays wide) */
+    function facadePair(style) {
+      const S = 256, rows = 4, cols = 4, rh = S / rows, cw = S / cols;
+      const emit = mk(S, S, () => {});
+      const ex = emit.getContext('2d');
+      ex.fillStyle = '#000'; ex.fillRect(0, 0, S, S);
+      const colC = mk(S, S, (g) => {
+        if (style === 1) { // CBD glass curtain wall
+          g.fillStyle = '#738ea6'; g.fillRect(0, 0, S, S);
+          for (let r = 0; r < rows; r++) {
+            const y = r * rh;
+            const gr = g.createLinearGradient(0, y, 0, y + rh);
+            gr.addColorStop(0, '#b9d8f0'); gr.addColorStop(0.55, '#769ec0'); gr.addColorStop(1, '#527392');
+            g.fillStyle = gr; g.fillRect(0, y + 6, S, rh - 10);
+            g.fillStyle = '#3b4d5e'; g.fillRect(0, y, S, 6);
+            g.fillStyle = 'rgba(235,246,255,0.28)';
+            for (let c = 0; c < cols; c++) {
+              const x = c * cw;
+              if (hash(r * 7 + c, 11) > 0.35) g.fillRect(x + 4, y + 9, cw - 8, rh * 0.32);
+              g.fillStyle = '#364757'; g.fillRect(x, y, 3, rh);
+              g.fillStyle = 'rgba(235,246,255,0.28)';
+              if (hash(r * 13 + c, 5) > 0.3) { ex.fillStyle = hash(r, c) > 0.5 ? '#ffe7aa' : '#cbe5ff'; ex.fillRect(x + 5, y + 8, cw - 10, rh - 14); }
+            }
+          }
+        } else if (style === 2) { // Landed house / shophouse / school
+          g.fillStyle = '#f5efe6'; g.fillRect(0, 0, S, S);
+          for (let r = 0; r < rows; r++) {
+            const y = r * rh;
+            g.fillStyle = 'rgba(130,115,96,0.14)'; g.fillRect(0, y, S, 5);
+            for (let c = 0; c < cols; c++) {
+              const x = c * cw;
+              g.fillStyle = '#8b735c'; g.fillRect(x + 12, y + 14, cw - 24, rh - 22);
+              g.fillStyle = '#354856'; g.fillRect(x + 15, y + 17, cw - 30, rh - 28);
+              g.fillStyle = 'rgba(195,222,240,0.32)'; g.fillRect(x + 16, y + 18, (cw - 32) * 0.45, rh - 30);
+              if (hash(r * 19 + c, 3) > 0.42) { ex.fillStyle = '#ffd285'; ex.fillRect(x + 15, y + 17, cw - 30, rh - 28); }
+            }
+          }
+        } else if (style === 3) { // Industrial / warehouse / carpark
+          g.fillStyle = '#d4d8dd'; g.fillRect(0, 0, S, S);
+          for (let x = 0; x < S; x += 8) { g.fillStyle = x % 16 === 0 ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.08)'; g.fillRect(x, 0, 3, S); }
+          for (let r = 0; r < rows; r++) {
+            const y = r * rh;
+            g.fillStyle = '#9aa2ab'; g.fillRect(0, y, S, 7);
+            g.fillStyle = '#40505e'; g.fillRect(8, y + 15, S - 16, 12);
+            if (r % 2 === 0) { ex.fillStyle = '#b7d4e8'; ex.fillRect(10, y + 16, S - 20, 10); }
+          }
+        } else { // HDB / Condo residential (default)
+          g.fillStyle = '#f6f3ed'; g.fillRect(0, 0, S, S);
+          for (let i = 0; i < 650; i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.05)'; g.fillRect(hash(i, 1) * S, hash(i, 2) * S, 3, 2); }
+          for (let r = 0; r < rows; r++) {
+            const y = r * rh;
+            g.fillStyle = '#ded8cc'; g.fillRect(0, y, S, 8);
+            g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, y + 8, S, 4);
+            for (let c = 0; c < cols; c++) {
+              const x = c * cw;
+              // Recessed window band + balcony/air-con ledge
+              g.fillStyle = '#334452'; g.fillRect(x + 7, y + 15, cw - 14, rh - 27);
+              g.fillStyle = 'rgba(180,218,244,0.34)'; g.fillRect(x + 9, y + 17, (cw - 18) * 0.48, rh - 31);
+              g.fillStyle = '#e7e2d8'; g.fillRect(x + cw * 0.49, y + 15, 2, rh - 27);
+              g.fillStyle = '#cbc5b8'; g.fillRect(x + 6, y + rh - 10, cw - 12, 4);
+              if (hash(r * 11 + c, 7) > 0.48) { ex.fillStyle = hash(r, c * 3) > 0.4 ? '#ffda8f' : '#ffe9bc'; ex.fillRect(x + 8, y + 16, cw - 16, rh - 29); }
+            }
+          }
+        }
+      });
+      return { map: texOf(colC, true, true), emap: texOf(emit, true, true) };
+    }
+
+    const roofC = mk(256, 256, (g, S) => {
+      g.fillStyle = '#c4bfb6'; g.fillRect(0, 0, S, S);
+      for (let i = 0; i < 1800; i++) {
+        const v = hash(i, 9);
+        g.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.07)';
+        g.fillRect(hash(i, 3) * S, hash(i, 5) * S, 2 + v * 3, 2 + v * 3);
+      }
+      g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1;
+      for (let k = 0; k < S; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, S); g.moveTo(0, k); g.lineTo(S, k); g.stroke(); }
+    });
+
+    /* animated sea normal map (organic non-grid ocean ripples) */
+    const waterNormC = mk(256, 256, (g, S) => {
+      const img = g.createImageData(S, S), d = img.data, tau = Math.PI * 2;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S * tau, v = y / S * tau;
+        const dx = Math.cos(u * 5 + v * 3) * 0.16 + Math.cos(u * 8 - v * 7) * 0.14 + Math.sin(u * 13 + v * 11) * 0.1 + Math.cos(u * 19 - v * 15) * 0.06;
+        const dz = Math.sin(u * 4 - v * 6) * 0.16 + Math.sin(u * 7 + v * 9) * 0.14 + Math.cos(u * 12 - v * 14) * 0.1 + Math.sin(u * 17 + v * 20) * 0.06;
+        const nx = -dx * 0.4 + 0.5, ny = -dz * 0.4 + 0.5, nz = 0.95;
+        const i = (y * S + x) * 4;
+        d[i] = Math.max(0, Math.min(255, nx * 255)); d[i + 1] = Math.max(0, Math.min(255, ny * 255)); d[i + 2] = Math.max(0, Math.min(255, nz * 255)); d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    });
+
+    /* soft billowy cloud sprite texture (no hard soap-bubble circle edges) */
+    const cloudC = mk(128, 128, (g, S) => {
+      g.clearRect(0, 0, S, S);
+      const puffs = [[64, 68, 42, 0.45], [42, 68, 30, 0.38], [86, 70, 28, 0.36], [56, 48, 32, 0.4], [74, 52, 26, 0.34]];
+      for (const [cx, cy, r, a] of puffs) {
+        const gr = g.createRadialGradient(cx, cy - r * 0.15, r * 0.1, cx, cy, r);
+        gr.addColorStop(0, `rgba(255,255,255,${a})`);
+        gr.addColorStop(0.55, `rgba(244,248,255,${a * 0.55})`);
+        gr.addColorStop(1, 'rgba(240,246,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      }
+    });
+
+    /* soft tropical tree canopy alpha/shade texture */
+    const leafC = mk(64, 64, (g, S) => {
+      const gr = g.createRadialGradient(26, 22, 4, 32, 32, 30);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.65, '#c8d6bf'); gr.addColorStop(1, '#7c8f76');
+      g.fillStyle = gr; g.fillRect(0, 0, S, S);
+      for (let i = 0; i < 160; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'; g.beginPath(); g.arc(hash(i, 4) * S, hash(i, 6) * S, 2 + hash(i, 8) * 3, 0, Math.PI * 2); g.fill(); }
+    });
+
+    return {
+      facades: [0, 1, 2, 3].map(facadePair),
+      roof: texOf(roofC, true, true),
+      waterNorm: texOf(waterNormC, true, false),
+      cloud: texOf(cloudC, false, true),
+      leaf: texOf(leafC, false, true)
+    };
+  }
+
   /* ---------- 3D ---------- */
   async function start3d() {
     let T, Orbit;
@@ -203,33 +339,107 @@
     $('wx-msg')?.remove();
     R.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 1.75));
     R.shadowMap.enabled = !PHONE; R.shadowMap.type = T.PCFSoftShadowMap;
-    const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 600);
-    scene.fog = new T.Fog('#8cc8ff', 90, 230);
-    cam.position.set(0, 42, 52);
-    const ctl = new Orbit(cam, cv); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 1.6; ctl.maxDistance = 120; ctl.maxPolarAngle = 1.36; ctl.target.set(0, 0, 0);
-    const hemi = new T.HemisphereLight('#cfe9ff', '#3a5a3a', 0.9); scene.add(hemi);
-    const sun = new T.DirectionalLight('#fff4e0', 1.6); sun.castShadow = !PHONE; sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, near: 1, far: 200 }); scene.add(sun, sun.target);
-    const LAND = 0.6, SEA = 0.22;
+    R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.06;
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.03, 520);
+    scene.fog = new T.FogExp2('#a8d4f8', 0.0044);
+    cam.position.set(0, PHONE ? 54 : 38, PHONE ? 70 : 48);
+    const ctl = new Orbit(cam, cv); ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.45; ctl.maxDistance = 120; ctl.maxPolarAngle = 1.38; ctl.target.set(0, 0, 0);
 
-    /* island */
+    const texLib = makeTextures(T);
+    const hemi = new T.HemisphereLight('#cfe9ff', '#3a4a3a', 0.9); scene.add(hemi);
+    const sun = new T.DirectionalLight('#fff4e0', 1.7); sun.castShadow = !PHONE; sun.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048);
+    sun.shadow.bias = -0.0004;
+    Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 28, bottom: -28, near: 1, far: 180 }); scene.add(sun, sun.target);
+    const LAND = 0.56, SEA = 0.22;
+
+    /* atmospheric sky dome */
+    const skyGeo = new T.SphereGeometry(280, 32, 20);
+    const skyPos = skyGeo.attributes.position, skyCols = new Float32Array(skyPos.count * 3);
+    skyGeo.setAttribute('color', new T.BufferAttribute(skyCols, 3));
+    const skyDome = new T.Mesh(skyGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
+    scene.add(skyDome);
+    const sunDisc = new T.Mesh(new T.SphereGeometry(4.2, 16, 12), new T.MeshBasicMaterial({ color: '#fff3d1', fog: false, transparent: true, opacity: 0.92 }));
+    scene.add(sunDisc);
+
+    /* Web Mercator helpers for free aerial satellite imagery */
+    const lon2tx = (lon, z) => ((lon + 180) / 360) * (1 << z);
+    const lat2ty = (lat, z) => { const r = lat * Math.PI / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * (1 << z); };
+    const tx2lon = (tx, z) => tx / (1 << z) * 360 - 180;
+    const ty2lat = (ty, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / (1 << z)))) * 180 / Math.PI;
+
+    /* island + immediate procedural fallback ground + progressive z=12 satellite imagery */
     const shapeOf = pts => { const s = new T.Shape(); pts.forEach(([lo, la], i) => { const [x, z] = P(lo, la); i ? s.lineTo(x, -z) : s.moveTo(x, -z); }); return s; };
     const polys = [MAIN, ...ISLES].map(p => p.map(([lo, la]) => P(lo, la)));
     const inside = (x, z) => polys.some(poly => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; });
-    const landTop = new T.MeshStandardMaterial({ color: '#6fae5c', roughness: 0.95 }), cliff = new T.MeshStandardMaterial({ color: '#c9b48a', roughness: 1 });
-    const geo = new T.ExtrudeGeometry([MAIN, ...ISLES].map(shapeOf), { depth: LAND, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.25, bevelSegments: 2, curveSegments: 1 });
+    const BASE_LON0 = 103.59, BASE_LON1 = 104.06, BASE_LATN = 1.48, BASE_LATS = 1.22;
+    const [BX0, BZ0] = P(BASE_LON0, BASE_LATN), [BX1, BZ1] = P(BASE_LON1, BASE_LATS);
+    const baseCv = document.createElement('canvas'); baseCv.width = PHONE ? 1024 : 1536; baseCv.height = PHONE ? 682 : 1024;
+    const baseCtx = baseCv.getContext('2d');
+    baseCtx.fillStyle = '#53734d'; baseCtx.fillRect(0, 0, baseCv.width, baseCv.height);
+    for (let i = 0; i < 6000; i++) {
+      const rx = ((i * 7919) % 997) / 997 * baseCv.width, ry = ((i * 6271) % 991) / 991 * baseCv.height;
+      baseCtx.fillStyle = i % 3 === 0 ? 'rgba(130,145,120,0.22)' : i % 3 === 1 ? 'rgba(45,75,42,0.24)' : 'rgba(170,165,145,0.16)';
+      baseCtx.fillRect(rx, ry, 8 + (i % 14), 6 + (i % 12));
+    }
+    const baseTex = new T.CanvasTexture(baseCv); baseTex.colorSpace = T.SRGBColorSpace; baseTex.anisotropy = PHONE ? 2 : 4;
+    const landTop = new T.MeshStandardMaterial({ map: baseTex, color: '#ffffff', roughness: 0.92, metalness: 0.02 });
+    const cliff = new T.MeshStandardMaterial({ color: '#6b7066', roughness: 0.96 });
+    const geo = new T.ExtrudeGeometry([MAIN, ...ISLES].map(shapeOf), { depth: LAND, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.08, bevelSegments: 1, curveSegments: 1 });
     geo.rotateX(-Math.PI / 2);
+    const gPos = geo.attributes.position, gNorm = geo.attributes.normal, gUv = geo.attributes.uv;
+    for (let i = 0; i < gPos.count; i++) {
+      if (gNorm.getY(i) > 0.5) {
+        const vx = gPos.getX(i), vz = gPos.getZ(i);
+        gUv.setXY(i, (vx - BX0) / (BX1 - BX0), 1 - (vz - BZ0) / (BZ1 - BZ0));
+      } else gUv.setXY(i, 0, 0);
+    }
+    gUv.needsUpdate = true;
     const island = new T.Mesh(geo, [landTop, cliff]); island.receiveShadow = true; scene.add(island);
-    const TOP = LAND + 0.08;
+    const TOP = LAND + 0.04;
 
-    /* sea */
+    /* shallow coastal water shelf around the island for natural shoreline transition */
+    const shelfGeo = new T.ExtrudeGeometry([MAIN, ...ISLES].map(shapeOf), { depth: 0.03, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.38, bevelSegments: 1, curveSegments: 1 });
+    shelfGeo.rotateX(-Math.PI / 2);
+    const shelfMat = new T.MeshStandardMaterial({ color: '#2b95ab', roughness: 0.35, transparent: true, opacity: 0.34 });
+    const shelf = new T.Mesh(shelfGeo, shelfMat); shelf.position.y = SEA + 0.01; scene.add(shelf);
+
+    /* paint z=13 Esri World Imagery onto the base island canvas for crisp island-wide aerial view */
+    const satImgs = new Map();
+    const fetchSatImg = (z, tx, ty) => {
+      const k = `${z}/${tx}/${ty}`;
+      if (satImgs.has(k)) return satImgs.get(k);
+      const p = new Promise(res => {
+        const img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = () => res(img);
+        img.onerror = () => res(null);
+        img.src = SAT_URL(z, tx, ty);
+      });
+      satImgs.set(k, p); return p;
+    };
+    {
+      const z = PHONE ? 12 : 13, tx0 = Math.floor(lon2tx(BASE_LON0, z)), tx1 = Math.floor(lon2tx(BASE_LON1, z));
+      const ty0 = Math.floor(lat2ty(BASE_LATN, z)), ty1 = Math.floor(lat2ty(BASE_LATS, z));
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+        fetchSatImg(z, tx, ty).then(img => {
+          if (!img || !$('weather')) return;
+          const [px0, pz0] = P(tx2lon(tx, z), ty2lat(ty, z)), [px1, pz1] = P(tx2lon(tx + 1, z), ty2lat(ty + 1, z));
+          const dx = (px0 - BX0) / (BX1 - BX0) * baseCv.width, dw = (px1 - px0) / (BX1 - BX0) * baseCv.width;
+          const dy = (pz0 - BZ0) / (BZ1 - BZ0) * baseCv.height, dh = (pz1 - pz0) / (BZ1 - BZ0) * baseCv.height;
+          baseCtx.drawImage(img, dx - 0.5, dy - 0.5, dw + 1, dh + 1);
+          baseTex.needsUpdate = true;
+        });
+      }
+    }
+
+    /* sea with scrolling wave normal map */
     const seaGeo = new T.PlaneGeometry(260, 260, PHONE ? 70 : 110, PHONE ? 70 : 110); seaGeo.rotateX(-Math.PI / 2);
-    const seaMat = new T.MeshStandardMaterial({ color: '#1f6fa8', roughness: 0.32, metalness: 0.15 });
+    texLib.waterNorm.repeat.set(22, 22);
+    const seaMat = new T.MeshStandardMaterial({ color: '#1b6496', roughness: 0.25, metalness: 0.22, normalMap: texLib.waterNorm, normalScale: new T.Vector2(0.14, 0.14) });
     const sea = new T.Mesh(seaGeo, seaMat); sea.position.y = SEA; sea.receiveShadow = true; scene.add(sea);
     const seaPos = seaGeo.attributes.position, seaX = new Float32Array(seaPos.count), seaZ = new Float32Array(seaPos.count);
     for (let i = 0; i < seaPos.count; i++) { seaX[i] = seaPos.getX(i); seaZ[i] = seaPos.getZ(i); }
 
-    /* land use, placed from a map of Singapore (simplified) */
+    /* land use, placed from a map of Singapore (simplified) for overview */
     const km = pts => pts.map(([lo, la]) => P(lo, la));
     const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
     const CBD = P(103.851, 1.284);
@@ -255,7 +465,7 @@
     const B = { x: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N), d: new Float32Array(N), h: new Float32Array(N), ry: new Float32Array(N), y: new Float32Array(N), vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N), rx: new Float32Array(N), rz: new Float32Array(N), sx: new Float32Array(N), sz: new Float32Array(N), st: new Uint8Array(N), hid: new Uint8Array(N), burn: new Float32Array(N), base: [] };
     list.forEach(([x, z, w, d, h, ry], i) => { B.x[i] = x; B.z[i] = z; B.w[i] = w; B.d[i] = d; B.h[i] = h; B.ry[i] = ry; B.y[i] = TOP; });
     const boxG = new T.BoxGeometry(1, 1, 1); boxG.translate(0, 0.5, 0);
-    const bMat = new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.2, emissive: '#ffcf7a', emissiveIntensity: 0 });
+    const bMat = new T.MeshStandardMaterial({ map: texLib.facades[0].map, emissiveMap: texLib.facades[0].emap, roughness: 0.48, metalness: 0.22, emissive: '#ffd285', emissiveIntensity: 0 });
     const bld = new T.InstancedMesh(boxG, bMat, NB); bld.castShadow = !PHONE; bld.receiveShadow = !PHONE; scene.add(bld);
     const m4 = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), sc = new T.Vector3(), col = new T.Color();
     list.forEach((b, i) => { B.base[i] = new T.Color(b[6]); bld.setColorAt(i, B.base[i]); });
@@ -268,14 +478,8 @@
     bld.instanceMatrix.needsUpdate = true;
     const moving = new Set();
 
-    /* ground details: forest, reservoirs, airport, expressways */
-    const flatShape = (poly, color, y) => { const s = new T.Shape(); poly.forEach(([x, z], i) => i ? s.lineTo(x, -z) : s.moveTo(x, -z)); const g = new T.ShapeGeometry(s); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshStandardMaterial({ color, roughness: 1 })); m.position.y = y; m.receiveShadow = true; scene.add(m); return m; };
-    const forestMesh = flatShape(FOREST, '#3f7a3a', TOP + 0.01); flatShape(AIRPORT, '#9aa39a', TOP + 0.01);
-    const resMat = new T.MeshStandardMaterial({ color: '#2a7fb8', roughness: 0.25, metalness: 0.1 });
-    for (const [cx, cz, rx, rz] of RES) { const m = new T.Mesh(new T.CircleGeometry(1, 28), resMat); m.rotation.x = -Math.PI / 2; m.scale.set(rx, rz, 1); m.position.set(cx, TOP + 0.02, cz); scene.add(m); }
-    const strip = (a, b, w, color, y) => { const [x1, z1] = P(...a), [x2, z2] = P(...b), len = Math.hypot(x2 - x1, z2 - z1), m = new T.Mesh(new T.BoxGeometry(len, 0.02, w), new T.MeshStandardMaterial({ color, roughness: 0.9 })); m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); scene.add(m); return m; };
-    strip([103.984, 1.334], [104.001, 1.373], 0.22, '#3b3f45', TOP + 0.025); strip([103.996, 1.330], [104.013, 1.369], 0.22, '#3b3f45', TOP + 0.025);
-    const roadMat = new T.MeshStandardMaterial({ color: '#5b6068', roughness: 0.9, emissive: '#ffb347', emissiveIntensity: 0 });
+    /* subtle overview expressways (hidden once real satellite/buildings take over on close zoom) */
+    const roadMat = new T.MeshStandardMaterial({ color: '#454a52', roughness: 0.9, transparent: true, opacity: 0.65, emissive: '#ffb347', emissiveIntensity: 0 });
     const ROADS = [[[103.66, 1.335], [103.73, 1.335], [103.765, 1.330], [103.80, 1.326], [103.84, 1.325], [103.87, 1.330], [103.91, 1.336], [103.95, 1.346], [103.985, 1.360]],
       [[103.845, 1.282], [103.845, 1.310], [103.850, 1.340], [103.851, 1.370], [103.852, 1.392], [103.870, 1.410]],
       [[103.862, 1.288], [103.89, 1.297], [103.93, 1.306], [103.97, 1.320], [103.99, 1.342]],
@@ -284,55 +488,169 @@
       [[103.745, 1.395], [103.80, 1.412], [103.86, 1.402], [103.90, 1.386], [103.96, 1.372]],
       [[103.742, 1.340], [103.738, 1.385]], [[103.89, 1.300], [103.892, 1.350], [103.905, 1.400]]];
     const roadsArr = [];
-    for (const r of ROADS) { const c = new T.CatmullRomCurve3(r.map(([lo, la]) => { const [x, z] = P(lo, la); return new T.Vector3(x, TOP + 0.03, z); })); const g = new T.TubeGeometry(c, r.length * 8, 0.07, 3, false); g.scale(1, 0.25, 1); const m = new T.Mesh(g, roadMat); m.position.y = TOP * 0.75 + 0.02; scene.add(m); roadsArr.push(m); }
+    for (const r of ROADS) { const c = new T.CatmullRomCurve3(r.map(([lo, la]) => { const [x, z] = P(lo, la); return new T.Vector3(x, TOP + 0.02, z); })); const g = new T.TubeGeometry(c, r.length * 8, 0.055, 3, false); g.scale(1, 0.2, 1); const m = new T.Mesh(g, roadMat); m.position.y = TOP * 0.8 + 0.01; scene.add(m); roadsArr.push(m); }
 
-    /* trees in the forest, Sentosa and Pulau Ubin */
-    const treeG = new T.ConeGeometry(0.16, 0.5, 6); treeG.translate(0, 0.25, 0);
-    const TN = PHONE ? 500 : 1100, trees = new T.InstancedMesh(treeG, new T.MeshStandardMaterial({ color: '#2f6b2e', roughness: 1 }), TN), TX = [];
-    for (let n = 0, g = 0; n < TN && g < 30000; g++) { const x = rnd(-24, 26), z = rnd(-14, 13), zz = zone(x, z); const ok = zz === 'forest' || (zz === 'low' && Math.random() < 0.05) || (inside(x, z) && (inPoly(km(ISLES[1]), x, z) || inPoly(km(ISLES[2]), x, z))); if (!ok) continue; const s = rnd(0.7, 1.4); m4.compose(v3.set(x, TOP, z), q.identity(), sc.set(s, s, s)); trees.setMatrixAt(n, m4); trees.setColorAt(n, col.setHSL(0.3 + rnd(-0.03, 0.03), 0.45, rnd(0.2, 0.32))); TX.push([x, z, s]); n++; }
+    /* overview tropical forest canopy (rounded rain-tree crowns instead of pointy cones) */
+    const treeG = new T.IcosahedronGeometry(0.18, 1); treeG.scale(1.15, 0.82, 1.15); treeG.translate(0, 0.14, 0);
+    const TN = PHONE ? 550 : 1200, trees = new T.InstancedMesh(treeG, new T.MeshStandardMaterial({ map: texLib.leaf, color: '#ffffff', roughness: 0.92 }), TN), TX = [];
+    for (let n = 0, g = 0; n < TN && g < 30000; g++) { const x = rnd(-24, 26), z = rnd(-14, 13), zz = zone(x, z); const ok = zz === 'forest' || (zz === 'low' && Math.random() < 0.06) || (inside(x, z) && (inPoly(km(ISLES[1]), x, z) || inPoly(km(ISLES[2]), x, z))); if (!ok) continue; const s = rnd(0.55, 1.15); m4.compose(v3.set(x, TOP, z), q.identity(), sc.set(s, s, s)); trees.setMatrixAt(n, m4); trees.setColorAt(n, col.setHSL(0.28 + rnd(-0.04, 0.04), 0.42, rnd(0.22, 0.36))); TX.push([x, z, s]); n++; }
     trees.count = TX.length; trees.castShadow = !PHONE; scene.add(trees);
     const flattenTrees = (x, z, r) => { let any = false; TX.forEach((t, i) => { if (t[2] && Math.hypot(t[0] - x, t[1] - z) < r) { t[2] = 0; m4.compose(v3.set(t[0], -5, t[1]), q.identity(), sc.set(0.01, 0.01, 0.01)); trees.setMatrixAt(i, m4); any = true; } }); if (any) trees.instanceMatrix.needsUpdate = true; };
     const regrowTrees = () => { TX.forEach((t, i) => { if (!t[2]) { t[2] = 1; m4.compose(v3.set(t[0], TOP, t[1]), q.identity(), sc.set(1, 1, 1)); trees.setMatrixAt(i, m4); } }); trees.instanceMatrix.needsUpdate = true; };
 
     /* landmarks and ships: they can be knocked over too */
-    const L = [], mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.2, ...o });
+    const L = [], mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.48, metalness: 0.22, ...o });
     const addL = (g, lon, lat, name, ship) => { const [x, z] = P(lon, lat); g.position.set(x, ship ? SEA : TOP, z); g.traverse(o => { if (o.isMesh) { o.castShadow = !PHONE; } }); scene.add(g); L.push({ g, name, x, z, y: g.position.y, ry: g.rotation.y, home: [x, g.position.y, z, g.rotation.y], st: 0, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, ship: !!ship, drift: ship ? rnd(0.15, 0.4) * (Math.random() < 0.5 ? 1 : -1) : 0, h: 1 }); return g; };
-    { const g = new T.Group(); for (let i = 0; i < 3; i++) { const t = new T.Mesh(new T.BoxGeometry(0.28, 2.6, 0.5), mat('#dfe6ee', { metalness: 0.5, roughness: 0.25 })); t.position.set((i - 1) * 0.42, 1.3, 0); g.add(t); } const sp = new T.Mesh(new T.BoxGeometry(1.75, 0.1, 0.42), mat('#cfd8e2')); sp.position.set(0.12, 2.65, 0); g.add(sp); g.rotation.y = 0.35; addL(g, 103.8607, 1.2834, 'Marina Bay Sands'); }
-    { const g = new T.Group(), ring = new T.Mesh(new T.TorusGeometry(0.75, 0.04, 6, 40), mat('#e9edf2')); ring.position.y = 1; g.add(ring); for (let i = 0; i < 16; i++) { const p = new T.Mesh(new T.BoxGeometry(0.06, 0.06, 0.12), mat('#9fd0ff')); const a = i / 16 * 6.28; p.position.set(Math.cos(a) * 0.75, 1 + Math.sin(a) * 0.75, 0); g.add(p); } const leg = new T.Mesh(new T.BoxGeometry(0.06, 1, 0.3), mat('#bfc7cf')); leg.position.y = 0.4; g.add(leg); g.rotation.y = 0.8; addL(g, 103.8634, 1.2893, 'Singapore Flyer'); }
+    { // Marina Bay Sands + SkyPark infinity pool + ArtScience Museum lotus
+      const g = new T.Group(), mbsMat = mat('#d6e1ec', { map: texLib.facades[1].map, emissiveMap: texLib.facades[1].emap, emissive: '#ffd996', emissiveIntensity: 0, metalness: 0.5, roughness: 0.25 });
+      for (let i = 0; i < 3; i++) { const t = new T.Mesh(new T.BoxGeometry(0.26, 2.55, 0.48), mbsMat); t.position.set((i - 1) * 0.42, 1.28, 0); g.add(t); }
+      const sp = new T.Mesh(new T.BoxGeometry(1.82, 0.1, 0.44), mat('#dbe2ea', { metalness: 0.4 })); sp.position.set(0.14, 2.6, 0); g.add(sp);
+      const pool = new T.Mesh(new T.BoxGeometry(1.05, 0.03, 0.16), mat('#39b7d6', { emissive: '#1e88a8', emissiveIntensity: 0.35, roughness: 0.15 })); pool.position.set(0.08, 2.66, 0.04); g.add(pool);
+      const lotus = new T.Mesh(new T.CylinderGeometry(0.28, 0.12, 0.32, 10), mat('#f2f4f7', { roughness: 0.3 })); lotus.position.set(-0.95, 0.16, 0.32); g.add(lotus);
+      g.rotation.y = 0.35; addL(g, 103.8607, 1.2834, 'Marina Bay Sands');
+    }
+    { const g = new T.Group(), ring = new T.Mesh(new T.TorusGeometry(0.75, 0.038, 6, 40), mat('#e9edf2')); ring.position.y = 1; g.add(ring); for (let i = 0; i < 16; i++) { const p = new T.Mesh(new T.BoxGeometry(0.06, 0.06, 0.12), mat('#9fd0ff')); const a = i / 16 * 6.28; p.position.set(Math.cos(a) * 0.75, 1 + Math.sin(a) * 0.75, 0); g.add(p); } const leg = new T.Mesh(new T.BoxGeometry(0.06, 1, 0.3), mat('#bfc7cf')); leg.position.y = 0.4; g.add(leg); g.rotation.y = 0.8; addL(g, 103.8634, 1.2893, 'Singapore Flyer'); }
     for (let i = 0; i < 6; i++) { const g = new T.Group(), c = new T.Mesh(new T.CylinderGeometry(0.16, 0.03, 0.75, 8), mat(['#b04ac4', '#d8579b', '#7a4fd1'][i % 3], { emissive: '#ff5fd2', emissiveIntensity: 0 })); c.position.y = 0.38; g.add(c); g.userData.glow = c; addL(g, 103.8636 + (i % 3) * 0.0016, 1.2810 + (i / 3 | 0) * 0.0013, 'Gardens by the Bay'); }
+    { const g = new T.Group(), d1 = new T.Mesh(new T.SphereGeometry(0.45, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), mat('#b7d8eb', { metalness: 0.45, roughness: 0.2 })), d2 = new T.Mesh(new T.SphereGeometry(0.36, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), mat('#b7d8eb', { metalness: 0.45, roughness: 0.2 })); d1.scale.set(1.3, 0.65, 0.85); d2.scale.set(1.1, 0.8, 0.85); d2.position.set(0.75, 0, 0.2); g.add(d1, d2); addL(g, 103.8648, 1.2845, 'Gardens by the Bay Domes'); }
     { const g = new T.Group(), s = new T.Mesh(new T.CylinderGeometry(0.07, 0.1, 1.5, 8), mat('#e5e8ec')), top = new T.Mesh(new T.CylinderGeometry(0.22, 0.12, 0.2, 10), mat('#3d5a73', { metalness: 0.6 })); s.position.y = 0.75; top.position.y = 1.55; g.add(s, top); addL(g, 103.9893, 1.3521, 'Changi control tower'); }
-    { const g = new T.Group(), hill = new T.Mesh(new T.ConeGeometry(1.6, 0.9, 20), mat('#3a7333', { roughness: 1 })); hill.position.y = 0.45; g.add(hill); addL(g, 103.7764, 1.3541, 'Bukit Timah Hill'); L[L.length - 1].fixed = true; }
+    { const g = new T.Group(), hill = new T.Mesh(new T.ConeGeometry(1.6, 0.85, 20), mat('#396d34', { roughness: 1 })); hill.position.y = 0.42; g.add(hill); addL(g, 103.7764, 1.3541, 'Bukit Timah Hill'); L[L.length - 1].fixed = true; }
     for (let i = 0; i < (PHONE ? 14 : 26); i++) { const lo = rnd(103.675, 103.722), la = rnd(1.258, 1.284); if (!inPoly(CHEM, ...P(lo, la))) { i--; continue; } const g = new T.Group(), r = rnd(0.12, 0.22), t = new T.Mesh(new T.CylinderGeometry(r, r, rnd(0.2, 0.35), 14), mat(Math.random() < 0.7 ? '#e7e9ec' : '#c9cfd6')); t.position.y = 0.15; g.add(t); if (Math.random() < 0.2) { const ch = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 1.1, 6), mat('#c5534a')); ch.position.set(r + 0.05, 0.55, 0); g.add(ch); } addL(g, lo, la, 'Jurong Island'); }
     for (let i = 0; i < (PHONE ? 10 : 22); i++) { const g = new T.Group(), hull = new T.Mesh(new T.BoxGeometry(0.9, 0.16, 0.24), mat(pick(['#7a2b25', '#1f2c3a', '#2f4f6b', '#3a3a3a']))); hull.position.y = 0.04; const deck = new T.Mesh(new T.BoxGeometry(0.2, 0.18, 0.2), mat('#f2f2f2')); deck.position.set(-0.3, 0.2, 0); g.add(hull, deck); if (Math.random() < 0.6) { const box = new T.Mesh(new T.BoxGeometry(0.5, 0.1, 0.2), mat(pick(['#d9822b', '#3a7ab8', '#c23b3b', '#3b9b5a']))); box.position.set(0.1, 0.16, 0); g.add(box); } const south = Math.random() < 0.75; addL(g, south ? rnd(103.62, 104.05) : rnd(104.05, 104.12), south ? rnd(1.205, 1.245) : rnd(1.27, 1.38), 'Ship', true); }
     const NL = L.length;
-    /* real buildings from OpenStreetMap, loaded for the area on screen when zoomed in */
-    const OSM = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+
+    /* ---------- close-up satellite imagery tiles (z=15 and z=16) + real-scale street trees ---------- */
+    const satGroup = new T.Group(); scene.add(satGroup);
+    const satTiles = new Map(), MAX_SAT = PHONE ? 42 : 84;
+    const realTreeG = new T.IcosahedronGeometry(0.009, 1); realTreeG.scale(1.15, 0.78, 1.15); realTreeG.translate(0, 0.006, 0);
+    const realTreeMat = new T.MeshStandardMaterial({ map: texLib.leaf, color: '#ffffff', roughness: 0.9 });
+    const satScratch = document.createElement('canvas'); satScratch.width = satScratch.height = 64;
+    const satScratchCtx = satScratch.getContext('2d', { willReadFrequently: true });
+
+    function makeTileMask(x0, z0, x1, z1) {
+      if (inside(x0, z0) && inside(x1, z0) && inside(x0, z1) && inside(x1, z1)) return null;
+      const mc = document.createElement('canvas'); mc.width = mc.height = 48;
+      const mx = mc.getContext('2d'), img = mx.createImageData(48, 48), d = img.data;
+      for (let py = 0; py < 48; py++) for (let px = 0; px < 48; px++) {
+        const wx = x0 + (px + 0.5) / 48 * (x1 - x0), wz = z0 + (py + 0.5) / 48 * (z1 - z0);
+        const on = inside(wx, wz) ? 255 : 0;
+        const i = (py * 48 + px) * 4; d[i] = d[i + 1] = d[i + 2] = on; d[i + 3] = 255;
+      }
+      mx.putImageData(img, 0, 0);
+      const t = new T.CanvasTexture(mc); t.minFilter = T.LinearFilter; return t;
+    }
+
+    function spawnSatTrees(entry, img) {
+      if (!img || !$('weather')) return;
+      if (entry.trees) { satGroup.remove(entry.trees); entry.trees.dispose(); entry.trees = null; }
+      try { satScratchCtx.drawImage(img, 0, 0, 64, 64); } catch { return; }
+      const px = satScratchCtx.getImageData(0, 0, 64, 64).data;
+      const [x0, z0, x1, z1] = entry.box, pts = [];
+      for (let py = 2; py < 62; py += 3) for (let pxI = 2; pxI < 62; pxI += 3) {
+        const i = (py * 64 + pxI) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
+        if (g > r * 1.12 && g > b * 1.24 && (g - b) > 12 && r > 22 && g > 44 && g < 175) {
+          const wx = x0 + ((pxI + (Math.random() - 0.5) * 2) / 64) * (x1 - x0);
+          const wz = z0 + ((py + (Math.random() - 0.5) * 2) / 64) * (z1 - z0);
+          if (!inside(wx, wz) || realAt(wx, wz)) continue;
+          pts.push([wx, wz, 0.65 + Math.random() * 0.9, (g - r) / 100]);
+        }
+      }
+      const cap = PHONE ? 50 : 95;
+      if (pts.length > cap) { pts.sort(() => Math.random() - 0.5); pts.length = cap; }
+      if (!pts.length) return;
+      const im = new T.InstancedMesh(realTreeG, realTreeMat, pts.length);
+      im.castShadow = !PHONE; im.receiveShadow = !PHONE;
+      pts.forEach(([wx, wz, s, tint], idx) => {
+        m4.compose(v3.set(wx, TOP, wz), q.identity(), sc.set(s, s * (0.9 + Math.random() * 0.35), s));
+        im.setMatrixAt(idx, m4);
+        im.setColorAt(idx, col.setHSL(0.28 + (Math.random() - 0.5) * 0.05, 0.45, 0.24 + Math.min(0.14, tint * 0.2)));
+      });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      satGroup.add(im); entry.trees = im; entry.img = img;
+    }
+
+    function wantSat(camD) {
+      if (camD > 24) return;
+      const levels = camD < 7.5 ? [15, 16] : [15];
+      const lon = ctl.target.x / 111 + 103.82, lat = -ctl.target.z / 111 + 1.355;
+      for (const z of levels) {
+        const cx = Math.floor(lon2tx(lon, z)), cy = Math.floor(lat2ty(lat, z));
+        const rad = z === 16 ? 1 : 2;
+        for (let dj = -rad; dj <= rad; dj++) for (let di = -rad; di <= rad; di++) {
+          const tx = cx + di, ty = cy + dj, k = `${z}/${tx}/${ty}`;
+          if (satTiles.has(k)) { satTiles.get(k).used = performance.now(); continue; }
+          const [x0, z0] = P(tx2lon(tx, z), ty2lat(ty, z)), [x1, z1] = P(tx2lon(tx + 1, z), ty2lat(ty + 1, z));
+          if (![[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]].some(([x, zz]) => inside(x, zz))) {
+            satTiles.set(k, { empty: true, used: performance.now() }); continue;
+          }
+          const entry = { box: [x0, z0, x1, z1], used: performance.now(), mesh: null, trees: null, img: null, z };
+          satTiles.set(k, entry);
+          fetchSatImg(z, tx, ty).then(img => {
+            if (!img || !$('weather') || !satTiles.has(k)) return;
+            const tex = new T.Texture(img); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = PHONE ? 2 : 4; tex.needsUpdate = true;
+            const mask = makeTileMask(x0, z0, x1, z1);
+            const matT = new T.MeshStandardMaterial({
+              map: tex, alphaMap: mask, transparent: !!mask, alphaTest: mask ? 0.15 : 0,
+              roughness: 0.92, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: z === 16 ? -2 : -1, polygonOffsetUnits: -1
+            });
+            const g = new T.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2);
+            const m = new T.Mesh(g, matT); m.position.set((x0 + x1) / 2, TOP + (z === 16 ? 0.006 : 0.003), (z0 + z1) / 2); m.receiveShadow = true;
+            satGroup.add(m); entry.mesh = m;
+            if (z === 15) spawnSatTrees(entry, img);
+          });
+        }
+      }
+      if (satTiles.size > MAX_SAT) {
+        const old = [...satTiles.entries()].filter(([, v]) => !v.empty).sort((a, b) => a[1].used - b[1].used);
+        while (satTiles.size > MAX_SAT && old.length) {
+          const [ek, ev] = old.shift();
+          if (ev.mesh) { satGroup.remove(ev.mesh); ev.mesh.geometry.dispose(); ev.mesh.material.map?.dispose(); ev.mesh.material.alphaMap?.dispose(); ev.mesh.material.dispose(); }
+          if (ev.trees) { satGroup.remove(ev.trees); ev.trees.dispose(); }
+          satTiles.delete(ek);
+        }
+      }
+    }
+
+    /* ---------- real textured 3D buildings from OpenStreetMap, loaded when zoomed in ---------- */
+    const OSM = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
     const TILE = 0.008, VX = 2 / 1000, tiles = new Map(), real = new T.Group(); scene.add(real);
-    const realMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.12, emissive: '#ffcf7a', emissiveIntensity: 0 });
+    const wallMats = texLib.facades.map((f, idx) => new T.MeshStandardMaterial({
+      map: f.map, emissiveMap: f.emap, vertexColors: true,
+      roughness: idx === 1 ? 0.28 : 0.62, metalness: idx === 1 ? 0.42 : 0.08,
+      emissive: '#ffd58c', emissiveIntensity: 0
+    }));
+    const roofMat = new T.MeshStandardMaterial({ map: texLib.roof, vertexColors: true, roughness: 0.88, metalness: 0.05 });
     let osmBusy = 0, osmFail = 0, merge = null, osmTurn = 0;
-    const TYPE = { apartments: ['Flats', '#f1ece2'], residential: ['Flats', '#f1ece2'], house: ['House', '#e3c6aa'], detached: ['House', '#e3c6aa'], terrace: ['Terrace houses', '#e3c6aa'], commercial: ['Offices', '#cfd8e2'], office: ['Offices', '#cfd8e2'], retail: ['Shops', '#e6d6c8'], industrial: ['Factory', '#b9bdc2'], warehouse: ['Warehouse', '#b9bdc2'], school: ['School', '#efd9a7'], university: ['University', '#efd9a7'], hospital: ['Hospital', '#f2f2f2'], hotel: ['Hotel', '#d7cbe8'], church: ['Church', '#efe3cf'], mosque: ['Mosque', '#efe3cf'], temple: ['Temple', '#e8c9a0'], train_station: ['Station', '#cfd3d8'], parking: ['Car park', '#c7c9cc'], garage: ['Car park', '#c7c9cc'] };
-    const ORDER = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+    const TYPE = {
+      apartments: ['Flats', '#f1ece2', 0], residential: ['Flats', '#f1ece2', 0], dormitory: ['Hostel', '#efe8dc', 0],
+      house: ['House', '#e4cbb2', 2], detached: ['House', '#e4cbb2', 2], terrace: ['Terrace houses', '#e2c5ab', 2], bungalow: ['House', '#e8d4bc', 2],
+      commercial: ['Offices', '#d2dde8', 1], office: ['Offices', '#c8d6e5', 1], retail: ['Shops', '#e6d8cc', 2],
+      industrial: ['Factory', '#b8bec4', 3], warehouse: ['Warehouse', '#b8bec4', 3],
+      school: ['School', '#eed9ac', 2], university: ['University', '#eed9ac', 2], hospital: ['Hospital', '#f0f2f4', 1],
+      hotel: ['Hotel', '#dcd2eb', 1], church: ['Church', '#efe3cf', 2], mosque: ['Mosque', '#efe3cf', 2], temple: ['Temple', '#e8c9a0', 2],
+      train_station: ['Station', '#cfd4da', 3], parking: ['Car park', '#c4c7cb', 3], garage: ['Car park', '#c4c7cb', 3]
+    };
+    const ORDER = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
     function wantTiles(camD) {
       const o = $('wx-osm'); if (!o) return;
-      if (camD > 16) { o.textContent = camD < 40 ? 'Zoom in more to see real buildings' : ''; return; }
+      if (camD > 16) { o.textContent = camD < 40 ? 'Zoom in more to see real 3D buildings' : ''; return; }
       const lon = ctl.target.x / 111 + 103.82, lat = -ctl.target.z / 111 + 1.355, ci = Math.floor(lon / TILE), cj = Math.floor(lat / TILE);
-      if (osmFail > 3) { o.textContent = 'Real buildings are not loading now. Try later.'; return; }
+      if (osmFail > 4) { o.textContent = 'Real buildings are not loading now. Try later.'; return; }
       for (const [di, dj] of ORDER) {
         const i = ci + di, j = cj + dj, k = i + ',' + j; if (tiles.has(k)) continue;
         const [x0, z0] = P(i * TILE, (j + 1) * TILE), [x1, z1] = P((i + 1) * TILE, j * TILE);
         if (![[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, (z0 + z1) / 2]].some(([x, z]) => inside(x, z) || inPoly(CHEM, x, z))) { tiles.set(k, { list: [] }); continue; }
-        if (osmBusy >= 2) { o.textContent = 'Loading real buildings…'; return; }
-        void loadTile(i, j, k, [x0, z0, x1, z1]); o.textContent = 'Loading real buildings…'; if (osmBusy >= 2) return;
+        if (osmBusy >= 2) { o.textContent = 'Loading real 3D buildings…'; return; }
+        void loadTile(i, j, k, [x0, z0, x1, z1]); o.textContent = 'Loading real 3D buildings…'; if (osmBusy >= 2) return;
       }
-      o.textContent = osmBusy ? 'Loading real buildings…' : '';
+      o.textContent = osmBusy ? 'Loading real 3D buildings…' : '';
     }
     async function loadTile(i, j, k, box) {
       osmBusy++; const first = osmTurn++ % OSM.length; tiles.set(k, { list: [], box, loading: true });
       try {
         merge ||= (await import(THREE_URL + '/examples/jsm/utils/BufferGeometryUtils.js')).mergeGeometries;
-        const s0 = j * TILE, w0 = i * TILE, q = `[out:json][timeout:25];way["building"](${s0.toFixed(4)},${w0.toFixed(4)},${(s0 + TILE).toFixed(4)},${(w0 + TILE).toFixed(4)});out geom tags 4000;`;
+        const s0 = j * TILE, w0 = i * TILE, q = `[out:json][timeout:10];way["building"](${s0.toFixed(4)},${w0.toFixed(4)},${(s0 + TILE).toFixed(4)},${(w0 + TILE).toFixed(4)});out geom tags 4000;`;
         let data = null;
-        for (const u of [OSM[first], ...OSM.filter((_, n) => n !== first)]) { try { const res = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (res.ok) { data = await res.json(); break; } } catch { } }
+        for (const u of [OSM[first], ...OSM.filter((_, n) => n !== first)]) { try { const res = await fetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(7000) }); if (res.ok) { data = await res.json(); break; } } catch { } }
         if (!data) throw new Error('osm');
         const list = [];
         for (const e of data.elements || []) {
@@ -341,8 +659,10 @@
           const lv = parseInt(tg['building:levels']) || 0, ty = TYPE[tg.building] || null;
           let m = parseFloat(tg.height) || (lv ? lv * 3.3 : 0) || (tg.building === 'house' || tg.building === 'detached' || tg.building === 'terrace' ? 8 : tg.building === 'apartments' || tg.building === 'residential' ? 36 : 10);
           m = Math.max(3, Math.min(m, 320));
+          const style = m > 75 && !ty ? 1 : ty ? ty[2] : (m > 22 ? 0 : 2);
           const label = ty ? ty[0] : m > 60 ? 'Tower' : 'Building', color = m > 90 && !ty ? '#a9c4dc' : m > 90 && ty?.[0] === 'Offices' ? '#a9c4dc' : ty ? ty[1] : '#e4e0d8';
-          list.push({ pts, x: cx, z: cz, m, lv, name: tg.name || tg['addr:housename'] || '', label, color, alive: true, r: Math.max(...pts.map(([x, z]) => Math.hypot(x - cx, z - cz))) });
+          const roofCol = style === 2 && m < 15 ? '#9c5a46' : style === 1 ? '#5d6b7a' : '#8b8a87';
+          list.push({ pts, x: cx, z: cz, m, lv, style, roofCol, name: tg.name || tg['addr:housename'] || '', label, color, alive: true, r: Math.max(...pts.map(([x, z]) => Math.hypot(x - cx, z - cz))) });
         }
         const t = tiles.get(k); t.list = list; t.loading = false;
         const [x0, z0, x1, z1] = box;
@@ -350,30 +670,110 @@
           for (let n = 0; n < NB; n++) if (B.x[n] >= x0 && B.x[n] <= x1 && B.z[n] >= z0 && B.z[n] <= z1) { B.hid[n] = 1; setB(n); }
           bld.instanceMatrix.needsUpdate = true;
           for (const l of L) if (!l.ship && !l.fixed && l.x >= x0 && l.x <= x1 && l.z >= z0 && l.z <= z1) { l.hid = true; l.g.visible = false; }
-          flattenTrees((x0 + x1) / 2, (z0 + z1) / 2, 0);
+          flattenTrees((x0 + x1) / 2, (z0 + z1) / 2, 0.55);
+          // Re-prune real-scale satellite trees inside this tile so trees never poke through buildings
+          for (const st of satTiles.values()) if (st.img && st.box[0] <= x1 && st.box[2] >= x0 && st.box[1] <= z1 && st.box[3] >= z0) spawnSatTrees(st, st.img);
         }
         drawTile(t); osmFail = 0;
       } catch { tiles.delete(k); osmFail++; }
       osmBusy--;
     }
-    const cTmp = new T.Color();
+
+    const cTmp = new T.Color(), a3 = new T.Vector3(), b3 = new T.Vector3(), c3 = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), fn = new T.Vector3();
+    function buildBuildingParts(b) {
+      const sh = new T.Shape(); b.pts.forEach(([x, z], n) => n ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
+      const h = b.m * VX;
+      const g0 = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 1 });
+      g0.rotateX(-Math.PI / 2);
+      const g = g0.index ? g0.toNonIndexed() : g0;
+      if (g0 !== g) g0.dispose();
+      const pos = g.attributes.position, nrm = g.attributes.normal, count = pos.count;
+      const wPos = [], wNrm = [], wUv = [], wCol = [], rPos = [], rNrm = [], rUv = [], rCol = [];
+      const shadeShift = (Math.random() - 0.5) * 0.08;
+      const baseWall = new T.Color(b.color).offsetHSL(0, 0, shadeShift);
+      const baseRoof = new T.Color(b.roofCol).offsetHSL(0, 0, shadeShift * 0.8);
+      const floorStep = 3.3 * 4 * VX, horizStep = 14 * VX;
+      for (let i = 0; i < count; i += 3) {
+        a3.fromBufferAttribute(pos, i); b3.fromBufferAttribute(pos, i + 1); c3.fromBufferAttribute(pos, i + 2);
+        e1.subVectors(b3, a3); e2.subVectors(c3, a3); fn.crossVectors(e1, e2).normalize();
+        const isRoof = fn.y > 0.7;
+        const isBot = fn.y < -0.7;
+        if (isBot) continue;
+        if (isRoof) {
+          for (let k = 0; k < 3; k++) {
+            const idx = i + k, vx = pos.getX(idx), vy = pos.getY(idx), vz = pos.getZ(idx);
+            rPos.push(vx, vy, vz);
+            rNrm.push(nrm.getX(idx), nrm.getY(idx), nrm.getZ(idx));
+            rUv.push(vx * 24, vz * 24);
+            rCol.push(baseRoof.r, baseRoof.g, baseRoof.b);
+          }
+        } else {
+          // Subtle directional shading + ground-contact AO
+          const dirShade = 0.92 + 0.08 * (fn.x * 0.5 + fn.z * 0.3);
+          const uAxisX = Math.abs(fn.z) >= Math.abs(fn.x);
+          for (let k = 0; k < 3; k++) {
+            const idx = i + k, vx = pos.getX(idx), vy = pos.getY(idx), vz = pos.getZ(idx);
+            const ao = 0.72 + 0.28 * Math.min(1, vy / Math.max(0.012, h * 0.4));
+            const horiz = uAxisX ? vx : vz;
+            wPos.push(vx, vy, vz);
+            wNrm.push(nrm.getX(idx), nrm.getY(idx), nrm.getZ(idx));
+            wUv.push(horiz / horizStep, vy / floorStep);
+            wCol.push(baseWall.r * ao * dirShade, baseWall.g * ao * dirShade, baseWall.b * ao * dirShade);
+          }
+        }
+      }
+      // Rooftop mechanical penthouse / water-tank detail for taller buildings
+      if (b.m >= 16 && b.r > 0.013 && b.style !== 2) {
+        const bw = Math.min(0.018, b.r * 0.36), bh = Math.min(0.008, h * 0.12), bd = Math.min(0.014, b.r * 0.28);
+        const box = new T.BoxGeometry(bw, bh, bd); box.translate(b.x, h + bh * 0.5, b.z);
+        const bg = box.toNonIndexed(); box.dispose();
+        const bp = bg.attributes.position, bn = bg.attributes.normal;
+        for (let i = 0; i < bp.count; i++) {
+          rPos.push(bp.getX(i), bp.getY(i), bp.getZ(i));
+          rNrm.push(bn.getX(i), bn.getY(i), bn.getZ(i));
+          rUv.push(bp.getX(i) * 28, bp.getZ(i) * 28);
+          rCol.push(baseRoof.r * 0.85, baseRoof.g * 0.85, baseRoof.b * 0.85);
+        }
+        bg.dispose();
+      }
+      g.dispose();
+      const mkG = (p, n, u, c) => {
+        if (!p.length) return null;
+        const out = new T.BufferGeometry();
+        out.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+        out.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
+        out.setAttribute('uv', new T.Float32BufferAttribute(u, 2));
+        out.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+        return out;
+      };
+      return { wall: mkG(wPos, wNrm, wUv, wCol), roof: mkG(rPos, rNrm, rUv, rCol) };
+    }
+
     function drawTile(t) {
-      if (t.mesh) { real.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh = null; }
-      const geos = [];
+      if (t.meshes) { for (const m of t.meshes) { real.remove(m); m.geometry.dispose(); } t.meshes = null; }
+      const byStyle = [[], [], [], []], roofs = [];
       for (const b of t.list) {
         if (!b.alive) continue;
-        if (!b.geo) {
-          const sh = new T.Shape(); b.pts.forEach(([x, z], n) => n ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
-          const g = new T.ExtrudeGeometry(sh, { depth: b.m * VX, bevelEnabled: false, curveSegments: 1 }); g.deleteAttribute('uv');
-          const c = new Float32Array(g.attributes.position.count * 3); cTmp.set(b.color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.06);
-          for (let n = 0; n < c.length; n += 3) { c[n] = cTmp.r; c[n + 1] = cTmp.g; c[n + 2] = cTmp.b; }
-          g.setAttribute('color', new T.BufferAttribute(c, 3)); b.geo = g.index ? g.toNonIndexed() : g;
-        }
-        geos.push(b.geo);
+        if (!b.parts) b.parts = buildBuildingParts(b);
+        if (b.parts.wall) byStyle[b.style].push(b.parts.wall);
+        if (b.parts.roof) roofs.push(b.parts.roof);
       }
-      if (!geos.length || !merge) return;
-      const g = merge(geos, false); if (!g) return; g.rotateX(-Math.PI / 2); g.computeBoundingSphere();
-      const m = new T.Mesh(g, realMat); m.position.y = TOP; m.castShadow = m.receiveShadow = !PHONE; real.add(m); t.mesh = m;
+      if (!merge) return;
+      t.meshes = [];
+      for (let s = 0; s < 4; s++) {
+        if (!byStyle[s].length) continue;
+        const g = merge(byStyle[s], false); if (!g) continue; g.computeBoundingSphere();
+        const m = new T.Mesh(g, wallMats[s]); m.position.y = TOP; m.castShadow = m.receiveShadow = !PHONE;
+        m.userData.isBld = true; real.add(m); t.meshes.push(m);
+      }
+      if (roofs.length) {
+        const rg = merge(roofs, false);
+        if (rg) {
+          rg.computeBoundingSphere();
+          const rm = new T.Mesh(rg, roofMat); rm.position.y = TOP; rm.castShadow = rm.receiveShadow = !PHONE;
+          rm.userData.isBld = true; real.add(rm); t.meshes.push(rm);
+        }
+      }
     }
     function realHit(x, z, r) {
       for (const t of tiles.values()) {
@@ -385,32 +785,36 @@
     function realReset() { for (const t of tiles.values()) { let any = false; for (const b of t.list) if (!b.alive) { b.alive = true; any = true; } if (any) drawTile(t); } }
     function realAt(x, z) {
       let best = null, d = 1e9;
-      for (const t of tiles.values()) for (const b of t.list) { if (!b.alive) continue; const e = Math.hypot(b.x - x, b.z - z); if (e > b.r + 0.05) continue; if (inPoly(b.pts, x, z)) return b; if (e < d) { d = e; best = b; } }
+      for (const t of tiles.values()) {
+        if (!t.list.length || (t.box && (x < t.box[0] - 0.15 || x > t.box[2] + 0.15 || z < t.box[1] - 0.15 || z > t.box[3] + 0.15))) continue;
+        for (const b of t.list) { if (!b.alive) continue; const e = Math.hypot(b.x - x, b.z - z); if (e > b.r + 0.04) continue; if (inPoly(b.pts, x, z)) return b; if (e < d) { d = e; best = b; } }
+      }
       return best;
     }
 
-    /* you-are-here marker */
+    /* you-are-here marker (sleek glowing beacon that scales gently with zoom) */
     const meG = new T.Group(); meG.visible = false; scene.add(meG);
-    const meDot = new T.Mesh(new T.SphereGeometry(0.06, 16, 12), new T.MeshBasicMaterial({ color: '#2563eb' })); meDot.position.y = 0.06;
-    const meBeam = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 3, 6), new T.MeshBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.55 })); meBeam.position.y = 1.5;
-    const flat = (r0, r1, c, o) => { const m = new T.Mesh(new T.RingGeometry(r0, r1, 40), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; return m; };
-    const meRing = flat(0.07, 0.09, '#60a5fa', 0.7), meAcc = flat(0, 1, '#3b82f6', 0.15);
+    const meDot = new T.Mesh(new T.SphereGeometry(0.032, 16, 12), new T.MeshBasicMaterial({ color: '#3b82f6' })); meDot.position.y = 0.035;
+    const meBeam = new T.Mesh(new T.CylinderGeometry(0.004, 0.007, 1.4, 8), new T.MeshBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.48 })); meBeam.position.y = 0.72;
+    const flat = (r0, r1, c, o) => { const m = new T.Mesh(new T.RingGeometry(r0, r1, 40), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.015; return m; };
+    const meRing = flat(0.045, 0.06, '#60a5fa', 0.75), meAcc = flat(0, 1, '#3b82f6', 0.14);
     meG.add(meDot, meBeam, meRing, meAcc);
 
     const X = i => i < NB ? B.x[i] : L[i - NB].x, Z = i => i < NB ? B.z[i] : L[i - NB].z, HH = i => i < NB ? B.h[i] : L[i - NB].h;
 
-    /* stars, clouds, rain, sprites */
+    /* stars, soft atmospheric clouds, rain, sprites */
     const starG = new T.BufferGeometry(), sp = new Float32Array(900 * 3);
     for (let i = 0; i < 900; i++) { const a = Math.random() * Math.PI * 2, e = Math.random() * 1.2 + 0.15, r = 220; sp.set([Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r], i * 3); }
     starG.setAttribute('position', new T.BufferAttribute(sp, 3));
     const stars = new T.Points(starG, new T.PointsMaterial({ color: '#fff', size: 1.1, transparent: true, opacity: 0, fog: false })); scene.add(stars);
 
-    const puffG = new T.SphereGeometry(1, PHONE ? 8 : 12, PHONE ? 6 : 10), puffMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 1, transparent: true, opacity: 0.72, depthWrite: false });
-    const MAXP = 520, puffs = new T.InstancedMesh(puffG, puffMat, MAXP); puffs.count = 0; scene.add(puffs);
+    const puffG = new T.PlaneGeometry(1, 1);
+    const puffMat = new T.MeshBasicMaterial({ map: texLib.cloud, color: '#ffffff', transparent: true, opacity: 0.52, depthWrite: false });
+    const MAXP = 420, puffs = new T.InstancedMesh(puffG, puffMat, MAXP); puffs.count = 0; scene.add(puffs);
     let cloudList = [];
     const RMAX = PHONE ? 2600 : 5200, rainG = new T.BufferGeometry(), rainP = new Float32Array(RMAX * 3);
     rainG.setAttribute('position', new T.BufferAttribute(rainP, 3)); rainG.setDrawRange(0, 0);
-    const rain = new T.Points(rainG, new T.PointsMaterial({ color: '#bcd7ff', size: 0.09, transparent: true, opacity: 0.8 })); scene.add(rain);
+    const rain = new T.Points(rainG, new T.PointsMaterial({ color: '#bcd7ff', size: 0.08, transparent: true, opacity: 0.78 })); scene.add(rain);
     let drops = [];
     const sprites = new T.Group(); scene.add(sprites);
     const texCache = {};
@@ -421,16 +825,16 @@
       sprites.clear(); cloudList = []; drops = []; storms.length = 0;
       for (const a of S.areas) {
         const [x, z] = P(a.lon, a.lat);
-        const s = new T.Sprite(new T.SpriteMaterial({ map: tex(icon(a.k)), depthWrite: false, fog: false })); s.position.set(x, 7.6, z); s.scale.setScalar(PHONE ? 1.5 : 1.15); s.userData = { a, bob: Math.random() * 6 }; sprites.add(s);
-        const puffN = a.k === 'cloud' || a.k === 'storm' ? 4 : a.k === 'rain' ? 3 : a.k === 'part' ? 2 : a.k === 'haze' ? 2 : 0;
-        for (let i = 0; i < puffN && cloudList.length < MAXP; i++) cloudList.push({ cx: x, cz: z, ox: (Math.random() - 0.5) * 3.2, oz: (Math.random() - 0.5) * 2.4, y: 5.6 + Math.random() * 0.7, r: 0.45 + Math.random() * 0.5, ph: Math.random() * 6, dark: a.k === 'storm' ? 0.45 : a.k === 'rain' ? 0.7 : a.k === 'haze' ? 0.85 : 1 });
+        const s = new T.Sprite(new T.SpriteMaterial({ map: tex(icon(a.k)), depthWrite: false, fog: false, transparent: true })); s.position.set(x, 7.6, z); s.scale.setScalar(PHONE ? 1.4 : 1.1); s.userData = { a, bob: Math.random() * 6 }; sprites.add(s);
+        const puffN = a.k === 'cloud' || a.k === 'storm' ? 3 : a.k === 'rain' ? 2 : a.k === 'part' || a.k === 'haze' ? 1 : 0;
+        for (let i = 0; i < puffN && cloudList.length < MAXP; i++) cloudList.push({ cx: x, cz: z, ox: (Math.random() - 0.5) * 3.0, oz: (Math.random() - 0.5) * 2.4, y: 6.4 + Math.random() * 1.1, r: 1.5 + Math.random() * 1.4, ph: Math.random() * 6, dark: a.k === 'storm' ? 0.52 : a.k === 'rain' ? 0.74 : a.k === 'haze' ? 0.86 : 0.98 });
         if ((a.k === 'rain' || a.k === 'storm') && !S.rain.length) { const n = a.k === 'storm' ? 140 : 100; for (let i = 0; i < n && drops.length < RMAX; i++) drops.push({ cx: x, cz: z, x: x + (Math.random() - 0.5) * 3.4, z: z + (Math.random() - 0.5) * 2.6, y: TOP + Math.random() * 5.2, v: 9 + Math.random() * 4, wide: 1 }); }
         if (a.k === 'storm' && !S.strikes.length) storms.push({ x, z, next: 3 + Math.random() * 8 });
       }
       /* rain falling right now at NEA rain gauges, and real lightning */
       for (const g of S.rain) {
         if (!(g.v > 0)) continue; const [x, z] = P(g.lon, g.lat), heavy = Math.min(1, g.v / 2);
-        for (let i = 0; i < 2 + heavy * 3 && cloudList.length < MAXP; i++) cloudList.push({ cx: x, cz: z, ox: (Math.random() - 0.5) * 1.8, oz: (Math.random() - 0.5) * 1.6, y: 4.6 + Math.random() * 0.6, r: 0.5 + Math.random() * 0.4, ph: Math.random() * 6, dark: 0.55 - heavy * 0.2 });
+        for (let i = 0; i < 1 + heavy * 2 && cloudList.length < MAXP; i++) cloudList.push({ cx: x, cz: z, ox: (Math.random() - 0.5) * 1.8, oz: (Math.random() - 0.5) * 1.6, y: 5.4 + Math.random() * 0.8, r: 1.3 + Math.random() * 1.1, ph: Math.random() * 6, dark: 0.58 - heavy * 0.18 });
         for (let i = 0; i < 40 + heavy * 120 && drops.length < RMAX; i++) drops.push({ cx: x, cz: z, x: x + (Math.random() - 0.5) * 2, z: z + (Math.random() - 0.5) * 2, y: TOP + Math.random() * 4.4, v: 9 + Math.random() * 4 });
       }
       for (const st of S.strikes) { const [x, z] = P(st.lon, st.lat); storms.push({ x, z, next: Math.random() * 4, real: true }); }
@@ -456,20 +860,45 @@
 
     /* sky and light follow the time of day */
     const env = { target: phaseNow(), sky: new T.Color(SKY[phaseNow()][0]), hor: new T.Color(SKY[phaseNow()][1]), light: SKY[phaseNow()][2], dark: 0 };
-    const skyCol = new T.Color(), tmp = new T.Color();
-    function stepEnv(dt) {
+    const skyCol = new T.Color(), horCol = new T.Color(), tmp = new T.Color();
+    let lastSpan = 36;
+    function stepEnv(dt, camD = 50) {
       const [a, b, l] = SKY[env.target], k = Math.min(1, dt * 1.6);
       env.sky.lerp(tmp.set(a), k); env.hor.lerp(tmp.set(b), k); env.light += (l - env.light) * k;
       const darkK = Math.max(0, 1 - env.dark * 0.75);
-      skyCol.copy(env.sky).multiplyScalar(darkK); scene.background = skyCol; scene.fog.color.copy(env.hor).lerp(skyCol, 0.5).multiplyScalar(darkK);
+      skyCol.copy(env.sky).multiplyScalar(darkK); horCol.copy(env.hor).multiplyScalar(darkK);
+      scene.background = horCol;
+      scene.fog.color.copy(horCol).lerp(skyCol, 0.35);
+      for (let i = 0; i < skyPos.count; i++) {
+        const t = Math.max(0, Math.min(1, skyPos.getY(i) / 220 + 0.12));
+        tmp.copy(horCol).lerp(skyCol, Math.pow(t, 0.65));
+        skyCols[i * 3] = tmp.r; skyCols[i * 3 + 1] = tmp.g; skyCols[i * 3 + 2] = tmp.b;
+      }
+      skyGeo.attributes.color.needsUpdate = true;
       const h = S.phase === 'live' ? sgHour() : PHASES[env.target][1], ang = (h - 6) / 12 * Math.PI, up = Math.sin(ang);
-      sun.position.set(Math.cos(ang) * 60, Math.max(8, up * 60) + 6, -22); sun.intensity = Math.max(0.12, env.light * (up > 0 ? 1.4 : 0.35)) * darkK;
-      sun.color.set(env.target === 'evening' || env.target === 'morning' ? '#ffc08a' : env.target === 'night' ? '#9fb4ff' : '#fff4e0');
-      hemi.intensity = (0.35 + env.light * 0.6) * darkK; hemi.color.copy(env.hor);
-      const night = env.target === 'night' ? 1 : env.target === 'evening' ? 0.35 : 0;
-      bMat.emissiveIntensity += (night * 0.11 - bMat.emissiveIntensity) * k; roadMat.emissiveIntensity = night * 0.9; realMat.emissiveIntensity = night * 0.16; for (const l of L) if (l.g.userData.glow) l.g.userData.glow.material.emissiveIntensity = night * 1.2; stars.material.opacity += (night - stars.material.opacity) * k;
-      seaMat.color.set(env.target === 'night' ? '#0d2a4a' : env.target === 'evening' ? '#2b4f7a' : '#1f6fa8');
-      landTop.color.set(env.target === 'night' ? '#33453a' : '#8fae80'); forestMesh.material.color.set(env.target === 'night' ? '#1f3a22' : '#3f7a3a');
+      const sx = Math.cos(ang) * 60, sy = Math.max(8, up * 60) + 6, sz = -22;
+      sun.target.position.set(camD < 26 ? ctl.target.x : 0, 0, camD < 26 ? ctl.target.z : 0);
+      sun.position.set(sun.target.position.x + sx, sy, sun.target.position.z + sz);
+      const span = Math.max(3.2, Math.min(36, camD * 0.85));
+      if (Math.abs(span - lastSpan) > 0.8) {
+        lastSpan = span;
+        Object.assign(sun.shadow.camera, { left: -span, right: span, top: span * 0.85, bottom: -span * 0.85 });
+        sun.shadow.camera.updateProjectionMatrix();
+      }
+      sunDisc.position.set(sx, sy, sz).normalize().multiplyScalar(235);
+      sunDisc.material.color.set(env.target === 'night' ? '#dfe9ff' : env.target === 'evening' || env.target === 'morning' ? '#ffb774' : '#fff7dc');
+      sunDisc.material.opacity = env.target === 'night' ? 0.65 : 0.92;
+      sun.intensity = Math.max(0.14, env.light * (up > 0 ? 1.55 : 0.38)) * darkK;
+      sun.color.set(env.target === 'evening' || env.target === 'morning' ? '#ffc08a' : env.target === 'night' ? '#a5baff' : '#fff5e4');
+      hemi.intensity = (0.38 + env.light * 0.62) * darkK; hemi.color.copy(env.hor);
+      const night = env.target === 'night' ? 1 : env.target === 'evening' ? 0.42 : 0;
+      bMat.emissiveIntensity += (night * 0.95 - bMat.emissiveIntensity) * k;
+      for (const wm of wallMats) wm.emissiveIntensity += (night * 1.15 - wm.emissiveIntensity) * k;
+      roadMat.emissiveIntensity = night * 0.9;
+      for (const l of L) if (l.g.userData.glow) l.g.userData.glow.material.emissiveIntensity = night * 1.2;
+      stars.material.opacity += ((env.target === 'night' ? 1 : 0) - stars.material.opacity) * k;
+      seaMat.color.set(env.target === 'night' ? '#0b223d' : env.target === 'evening' ? '#24476e' : '#1b6496');
+      shelfMat.color.set(env.target === 'night' ? '#134052' : '#2b95ab');
     }
 
     /* effects */
@@ -538,6 +967,7 @@
         fx.push({ t: 0, life: 9, step: (e, t, dt) => {
           front = 80 - t * 170; sea.userData.wave = { front, amp: 3.2 };
           near(front, 0, 99, (i) => { const dx = Math.abs(X(i) - front); if (dx < 1.1) { const amp = 3.2 * Math.exp(-Math.max(0, 26 - X(i)) / 30); if (amp > 0.7 + Math.random() * HH(i) * 0.4) fling(i, -9 - Math.random() * 6, 1.5 + Math.random() * 3, (Math.random() - 0.5) * 3); } });
+          realHit(front, ctl.target.z, 1.2);
           if (t >= 1) sea.userData.wave = null;
         } });
         boom(0.9); shake = 0.5;
@@ -545,6 +975,7 @@
       quake() {
         boom(1.3);
         fx.push({ t: 0, life: 4.5, step: (e, t, dt) => { shake = Math.max(shake, 0.9 * (1 - t)); island.position.set((Math.random() - 0.5) * 0.12 * (1 - t), 0, (Math.random() - 0.5) * 0.12 * (1 - t)); for (let n = 0; n < 3; n++) if (Math.random() < dt * 40 * (1 - t)) { const i = Math.random() * (NB + NL) | 0; if (i >= NB ? !L[i - NB].ship : B.st[i] === 0 && Math.random() < B.h[i] / 4 + 0.2) fling(i, (Math.random() - 0.5) * 2, 0.5 + Math.random(), (Math.random() - 0.5) * 2); } if (t >= 1) island.position.set(0, 0, 0); } });
+        realHit(ctl.target.x, ctl.target.z, 1.4);
       },
       volcano(x, z) {
         const base = groundAt(x, z), cone = new T.Mesh(new T.ConeGeometry(2.6, 3.4, 28, 1, true), new T.MeshStandardMaterial({ color: '#4a3a30', roughness: 1, side: T.DoubleSide })); cone.position.set(x, base - 3.4, z); scene.add(cone); craters.add(cone);
@@ -580,7 +1011,7 @@
 
     /* camera fly-to */
     let flyTo = null;
-    function fly([x, z], dist = 30) { flyTo = { t: new T.Vector3(x, TOP, z), d: dist }; }
+    function fly([x, z], dist = 24) { flyTo = { t: new T.Vector3(x, TOP, z), d: dist }; }
 
     /* picking */
     const ray = new T.Raycaster(), ndc = new T.Vector2(), plane = new T.Plane(new T.Vector3(0, 1, 0), -TOP);
@@ -592,7 +1023,7 @@
       const hit = ray.intersectObject(island, false)[0]?.point || ray.ray.intersectPlane(plane, new T.Vector3());
       if (!hit) return;
       if (S.armed) { audio(); TOOLS3[S.armed](hit.x, hit.z); return; }
-      const rb = ray.intersectObjects(real.children, false)[0]; if (rb) { const b = realAt(rb.point.x, rb.point.z); if (b) { const lon = b.x / 111 + 103.82, lat = -b.z / 111 + 1.355, a = areaNear(lon, lat); if (a) return showCard({ ...a, name: b.name || b.label, extra: `${b.name ? b.label + ' · ' : ''}about ${Math.round(b.m)} m tall${b.lv ? ` · ${b.lv} floors` : ''}` }); } }
+      const rb = ray.intersectObjects(real.children.filter(c => c.userData.isBld), false)[0]; if (rb) { const b = realAt(rb.point.x, rb.point.z); if (b) { const lon = b.x / 111 + 103.82, lat = -b.z / 111 + 1.355, a = areaNear(lon, lat); if (a) return showCard({ ...a, name: b.name || b.label, extra: `${b.name ? b.label + ' · ' : ''}about ${Math.round(b.m)} m tall${b.lv ? ` · ${b.lv} floors` : ''}` }); } }
       const lm = ray.intersectObjects(L.filter(l => !l.ship).map(l => l.g), true)[0]; if (lm) { let o = lm.object; while (o.parent && !L.some(l => l.g === o)) o = o.parent; const l = L.find(x => x.g === o); if (l) { const near1 = S.areas.reduce((b, a) => { const [ax, az] = P(a.lon, a.lat), d = Math.hypot(ax - l.x, az - l.z); return d < b[0] ? [d, a] : b; }, [1e9, null])[1]; if (near1) return showCard({ ...near1, name: l.name + ' · ' + near1.name }); } }
       const sh = ray.intersectObjects(sprites.children, false)[0]?.object?.userData?.a;
       let a = sh, d = 3.2; if (!a) for (const x of S.areas) { const [ax, az] = P(x.lon, x.lat), e2 = Math.hypot(ax - hit.x, az - hit.z); if (e2 < d) { d = e2; a = x; } }
@@ -606,16 +1037,18 @@
     const ro = new ResizeObserver(fit); ro.observe(stage); fit();
 
     /* loop */
-    let last = performance.now(), frame = 0, raf = 0, tileAt = 0, wasFar = true;
+    let last = performance.now(), frame = 0, raf = 0, tileAt = 0, satAt = 0, wasFar = true;
     function loop(now) {
       if (!$('weather') || $('wx-cv') !== cv) { ro.disconnect(); R.dispose(); G = null; return; }
       raf = requestAnimationFrame(loop);
       if (document.hidden) { last = now; return; }
       const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now; frame++;
-      stepEnv(dt);
-      /* sea waves and the giant wave */
+      const camD = cam.position.distanceTo(ctl.target);
+      stepEnv(dt, camD);
+      /* sea waves, normal-map drift and giant wave */
+      if (!CALM) { texLib.waterNorm.offset.x = (t * 0.012) % 1; texLib.waterNorm.offset.y = (t * 0.008) % 1; }
       const wv = sea.userData.wave;
-      for (let i = 0; i < seaPos.count; i++) { const x = seaX[i], z = seaZ[i]; let y = CALM ? 0 : Math.sin(x * 0.35 + t * 1.3) * 0.05 + Math.cos(z * 0.4 + t * 1.1) * 0.05; if (wv) { const d = x - wv.front; y += wv.amp * Math.exp(-d * d / 6) * (d > 0 ? 1 : 0.6) + (d > 0 ? 0 : 0.35 * Math.exp(d / 20)); } seaPos.setY(i, y); }
+      for (let i = 0; i < seaPos.count; i++) { const x = seaX[i], z = seaZ[i]; let y = CALM ? 0 : Math.sin(x * 0.35 + t * 1.3) * 0.045 + Math.cos(z * 0.4 + t * 1.1) * 0.045; if (wv) { const d = x - wv.front; y += wv.amp * Math.exp(-d * d / 6) * (d > 0 ? 1 : 0.6) + (d > 0 ? 0 : 0.35 * Math.exp(d / 20)); } seaPos.setY(i, y); }
       seaPos.needsUpdate = true; if (wv && frame % 3 === 0) seaGeo.computeVertexNormals();
       /* buildings in motion */
       for (const i of moving) {
@@ -627,20 +1060,37 @@
         setB(i);
       }
       if (moving.size || frame % 30 === 0) { bld.instanceMatrix.needsUpdate = true; }
-      for (const l of L) if (l.ship && l.st === 0) { l.x += l.drift * dt; if (l.x > 40) l.x = -40; if (l.x < -40) l.x = 40; l.g.position.set(l.x, SEA + (sea.userData.wave ? Math.max(0, 3.2 * Math.exp(-((l.x - sea.userData.wave.front) ** 2) / 6)) : Math.sin(t + l.x) * 0.03), l.z); l.g.rotation.y = l.drift > 0 ? 0 : Math.PI; }
+      for (const l of L) if (l.ship && l.st === 0) { l.x += (CALM ? 0 : l.drift) * dt; if (l.x > 40) l.x = -40; if (l.x < -40) l.x = 40; l.g.position.set(l.x, SEA + (sea.userData.wave ? Math.max(0, 3.2 * Math.exp(-((l.x - sea.userData.wave.front) ** 2) / 6)) : CALM ? 0 : Math.sin(t + l.x) * 0.03), l.z); l.g.rotation.y = l.drift > 0 ? 0 : Math.PI; }
       /* effects */
       for (let k = fx.length - 1; k >= 0; k--) { const f = fx[k]; f.t += dt; const tt = Math.min(1, f.t / f.life); f.step(f.t, tt, dt); if (tt >= 1) fx.splice(k, 1); }
       for (let i = 0; i < FMAX; i++) { if (fireL[i] <= 0) continue; fireL[i] -= dt; fireV[i * 3 + 1] -= 3 * dt; fireP[i * 3] += fireV[i * 3] * dt; fireP[i * 3 + 1] += fireV[i * 3 + 1] * dt; fireP[i * 3 + 2] += fireV[i * 3 + 2] * dt; const f = Math.max(0, fireL[i]); fireC[i * 3] *= 0.985; fireC[i * 3 + 1] *= 0.97; fireC[i * 3 + 2] *= 0.97; if (f <= 0) fireP[i * 3 + 1] = -99; }
       fireG.attributes.position.needsUpdate = true; fireG.attributes.color.needsUpdate = true;
       flash = Math.max(0, flash - dt * 4); flashLight.intensity = flash * 80;
-      /* clouds, rain, lightning in thundery areas */
-      cloudList.forEach((c, i) => { const dx = Math.sin(t * 0.12 + c.ph) * 0.8; v3.set(c.cx + c.ox + dx, c.y + Math.sin(t * 0.5 + c.ph) * 0.08, c.cz + c.oz); sc.set(c.r * 1.5, c.r * 0.8, c.r); m4.compose(v3, q.identity(), sc); puffs.setMatrixAt(i, m4); });
-      const camD = cam.position.distanceTo(ctl.target); puffMat.opacity = S.clouds ? Math.max(0, Math.min(0.7, (camD - 12) / 30)) : 0; rain.visible = camD > 3; const far = camD > 14 || !real.children.length; if (far !== wasFar) { wasFar = far; bld.visible = far; trees.visible = far; for (const m of roadsArr) m.visible = far; for (const l of L) l.g.visible = far && !l.hid; } puffs.visible = puffMat.opacity > 0.02; puffs.instanceMatrix.needsUpdate = true; puffMat.color.set(env.target === 'night' ? '#6b7590' : env.target === 'evening' ? '#ffd2b8' : '#ffffff');
+      /* billboard clouds (fade smoothly when zooming in), rain, lightning */
+      cloudList.forEach((c, i) => {
+        const dx = CALM ? 0 : Math.sin(t * 0.1 + c.ph) * 0.7;
+        v3.set(c.cx + c.ox + dx, c.y + (CALM ? 0 : Math.sin(t * 0.45 + c.ph) * 0.08), c.cz + c.oz);
+        sc.set(c.r * 1.4, c.r * 0.75, 1);
+        m4.compose(v3, cam.quaternion, sc);
+        puffs.setMatrixAt(i, m4);
+      });
+      puffMat.opacity = S.clouds ? Math.max(0, Math.min(0.55, (camD - 18) / 28)) : 0;
+      rain.visible = camD > 3;
+      const tLon = ctl.target.x / 111 + 103.82, tLat = -ctl.target.z / 111 + 1.355;
+      const centerTile = tiles.get(Math.floor(tLon / TILE) + ',' + Math.floor(tLat / TILE));
+      const far = camD > 14 || !centerTile || centerTile.loading;
+      const showFake = camD > 10 && far;
+      if (showFake !== wasFar) { wasFar = showFake; bld.visible = showFake; for (const m of roadsArr) m.visible = showFake; for (const l of L) l.g.visible = showFake && !l.hid; }
+      trees.visible = camD > 11 && far;
+      satGroup.visible = camD < 26;
+      puffs.visible = puffMat.opacity > 0.02; puffs.instanceMatrix.needsUpdate = true; puffMat.color.set(env.target === 'night' ? '#4f5a74' : env.target === 'evening' ? '#ffc9ad' : '#ffffff');
+      const spOp = Math.max(0.08, Math.min(1, (camD - 10) / 14));
+      sprites.visible = spOp > 0.12;
       const wx = S.wind ? Math.sin((S.wind.deg + 180) * Math.PI / 180) * S.wind.kn * 0.08 : 0, wz = S.wind ? -Math.cos((S.wind.deg + 180) * Math.PI / 180) * S.wind.kn * 0.08 : 0;
       drops.forEach((d, i) => { d.y -= d.v * dt; d.x += wx * dt; d.z += wz * dt; if (d.y < TOP) { const sp = d.wide ? 1 : 0.6; d.y = TOP + 4.4 + Math.random(); d.x = d.cx + (Math.random() - 0.5) * 3.4 * sp; d.z = d.cz + (Math.random() - 0.5) * 2.6 * sp; } rainP[i * 3] = d.x; rainP[i * 3 + 1] = d.y; rainP[i * 3 + 2] = d.z; });
       if (drops.length) rainG.attributes.position.needsUpdate = true;
       for (const s of storms) { s.next -= dt; if (s.next <= 0) { s.next = s.real ? 6 + Math.random() * 6 : 6 + Math.random() * 10; if (!CALM) bolt(s.x + (Math.random() - 0.5) * 2, TOP, s.z + (Math.random() - 0.5) * 2); } }
-      sprites.children.forEach(s => { s.position.y = 7.6 + Math.sin(t * 1.4 + s.userData.bob) * 0.15; });
+      sprites.children.forEach(s => { s.position.y = 7.6 + (CALM ? 0 : Math.sin(t * 1.4 + s.userData.bob) * 0.15); s.material.opacity = spOp; });
       /* camera */
       if (flyTo) { ctl.target.lerp(flyTo.t, Math.min(1, dt * 3)); const want = v3.copy(cam.position).sub(ctl.target).setLength(flyTo.d); cam.position.lerp(want.add(ctl.target), Math.min(1, dt * 3)); if (ctl.target.distanceTo(flyTo.t) < 0.02 && Math.abs(cam.position.distanceTo(ctl.target) - flyTo.d) < 0.05) flyTo = null; }
       ctl.target.x = Math.max(-35, Math.min(35, ctl.target.x)); ctl.target.z = Math.max(-25, Math.min(25, ctl.target.z));
@@ -648,14 +1098,15 @@
       if (shake > 0 && !CALM) { cam.position.x += (Math.random() - 0.5) * shake * 0.5; cam.position.y += (Math.random() - 0.5) * shake * 0.5; }
       shake = Math.max(0, shake - dt * 1.2);
       R.render(scene, cam);
-      if (frame % 2 === 0) { const w = stage.clientWidth, h = stage.clientHeight; for (const l of labEls) { v3.copy(l.p).project(cam); const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1; l.el.style.display = vis ? '' : 'none'; if (vis) l.el.style.transform = `translate(${(v3.x + 1) / 2 * w}px,${(1 - v3.y) / 2 * h}px) translate(-50%,-100%)`; } }
+      if (frame % 2 === 0) { const w = stage.clientWidth, h = stage.clientHeight; for (const l of labEls) { v3.copy(l.p).project(cam); const vis = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1 && camD > 16; l.el.style.display = vis ? '' : 'none'; if (vis) { const lx = Math.max(82, Math.min(w - 34, (v3.x + 1) / 2 * w)), ly = Math.max(46, Math.min(h - 14, (1 - v3.y) / 2 * h)); l.el.style.transform = `translate(${lx}px,${ly}px) translate(-50%,-100%)`; } } }
       if (frame % 15 === 0) stats();
       if (frame % 600 === 0) { clock(); const p = livePhase(sgHour()); if (p !== env.target) { drawPanels(); setWeather(); } }
       if (now - tileAt > 400) { tileAt = now; wantTiles(camD); }
-      if (meG.visible) { const k = 1 + (t * 0.8 % 1) * 2.5; meRing.scale.set(k, k, 1); meRing.material.opacity = 0.7 * (1 - (t * 0.8 % 1)); }
+      if (now - satAt > 350) { satAt = now; wantSat(camD); }
+      if (meG.visible) { const ms = Math.max(0.45, Math.min(2.2, camD / 3.5)); meG.scale.setScalar(ms); const k = 1 + (t * 0.8 % 1) * 2.5; meRing.scale.set(k, k, 1); meRing.material.opacity = 0.7 * (1 - (t * 0.8 % 1)); }
     }
     raf = requestAnimationFrame(loop);
-    function zoom(f) { const d = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, cam.position.distanceTo(ctl.target) * f)); flyTo = { t: ctl.target.clone(), d }; }
+    function zoom(f) { const cur = flyTo ? flyTo.d : cam.position.distanceTo(ctl.target); const d = Math.max(ctl.minDistance, Math.min(ctl.maxDistance, cur * f)); flyTo = { t: (flyTo ? flyTo.t : ctl.target).clone(), d }; }
     function meSet(m, go) {
       if (!m) { meG.visible = false; return; }
       const [x, z] = P(m.lon, m.lat); meG.position.set(x, TOP, z); meG.visible = true;
