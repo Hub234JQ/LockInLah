@@ -13146,7 +13146,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=784; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=785; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17214,6 +17214,7 @@ const HELP_GUIDE=[
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 const WHATS_NEW=[
+{n:785,d:'2026-12-31',items:[['fix','spark','Revi','Revi\'s anime character window now only sends her picture to LockInLah itself','Revi','','']]},
 {n:784,d:'2026-12-31',items:[['fix','spark','Revi','LockInLah starts lighter: Revi\'s big page now loads the first time you open Revi or the chat, not at every start','Revi','','']]},
 {n:783,d:'2026-12-30',items:[['new','spark','Anime Cam','New Sword Rain tab: hundreds of flying swords follow your hand. Open palm makes a shield, point to lead them, fist to gather, rock sign to make them rain','Anime Cam','','']]},{n:777,d:'2026-12-30',items:[['fix','file','Notes','Long note details now scroll smoothly so you can keep typing more','Notes','','']]},{n:773,d:'2026-12-30',items:[['better','spark','Revi','Every Revi mode has the same top bar: mode menu and Chat menu. Typing bar buttons all look the same','Revi','','noema']]},{n:772,d:'2026-12-30',items:[['better','spark','Revi','Phones use the same layout as laptops: Vision, Pilot and Flow sit in the typing bar. Private chat looks the same as a normal chat','Revi','','noema']]},
 {n:771,d:'2026-12-30',items:[['new','home','Home','New eye button beside the scenes: it hides everything so you see only the moving scene. Tap, click or press any key to bring it back','Home','','']]},{n:770,d:'2026-12-30',items:[['fix','spark','Revi','Asking Revi what she looks like no longer searches the web for a picture and hides her','Revi','','noema']]},{n:769,d:'2026-12-30',items:[['better','spark','Revi','Tidier top bar: one Voice menu (mode, HUD or Waifu) and one Chat menu (new, private, transcript, memory); full screen removed','Revi','','noema'],['new','spark','Revi','Waifu moves when asked: wave, nod, dance, bow, spin and more. She knows how she looks, and you can talk over her to stop her (Settings > Voice)','Revi','','noema']]},
