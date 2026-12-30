@@ -603,7 +603,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-ic svg{margin:0!important;display:block!important;flex:none}
 .nt-grp{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .nt-vsep{width:1px;height:20px;background:var(--line);margin:0 2px}
-.nt-det-ta{width:100%;min-height:120px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;line-height:1.6;field-sizing:content;max-height:46dvh;overflow-y:auto;resize:none;outline:none;transition:border-color .15s,box-shadow .15s}
+.nt-det-ta{width:100%;min-height:120px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;line-height:1.6;field-sizing:content;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;resize:none;outline:none;transition:border-color .15s,box-shadow .15s}
 .nt-det-ta:focus{border-color:var(--co);box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 16%,transparent)}
 .nt-ed-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
 .nt-ed-title{width:100%;min-height:44px;padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15.5px/1.35 inherit;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -4975,7 +4975,7 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
 /*@file frontend/css/shared/text-boxes.css*/
 /* Global non-draggable auto-sizing textareas across every page */
 textarea{resize:none!important}
-textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overflow-y:hidden}
+:where(textarea:not(.fx-ta):not(.obs-ed-ta)){field-sizing:content;min-height:44px;overflow-y:auto}
 #askin{min-height:36px;max-height:140px;overflow-y:auto}
 /* Help App Features: collapsible sections, crisp version row alignment & 5-per-page pagination */
 .help-grp{margin:10px 0 14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--zone) 45%,var(--bg));padding:10px 12px}
@@ -13137,7 +13137,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=776; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=777; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -13367,8 +13367,11 @@ function markUpdateSeen(){
   const skip=el=>!el||el.tagName!=='TEXTAREA'||el.classList.contains('fx-ta')||el.classList.contains('obs-ed-ta');
   const fit=el=>{
     if(skip(el))return;
+    const cs=getComputedStyle(el);
+    if(cs.fieldSizing==='content')return;
     el.style.height='auto';
-    const maxH=el.id==='askin'?140:0;
+    const cssMax=parseFloat(cs.maxHeight)||0;
+    const maxH=el.id==='askin'?140:cssMax;
     const next=el.scrollHeight+2;
     if(maxH&&next>maxH){el.style.height=maxH+'px';el.style.overflowY='auto'}
     else{el.style.height=Math.max(40,next)+'px';el.style.overflowY='hidden'}
@@ -17200,7 +17203,7 @@ const HELP_GUIDE=[
   ['music','Sing, dance and read',['In <b>K Sing</b>, press <b>Music only</b> while a song plays to take the singer out. For a YouTube song it looks for a karaoke version instead.','<b>Dance</b> is in Games and in the Music window. Stand back so your whole body is in the picture, then copy the moves.','<b>Bible</b> has a five-minute Bible reading for each day, and News has the Singapore news.','<b>Learn Something New</b> (Study) shows one new topic a day that has nothing to do with school, with one quick question. No topic comes back.','<b>Piano</b> (Cool stuff) plays with the laptop keys, the mouse or your fingers. Pick a song and press Learn it, or record your own.','<b>My List</b> keeps track of the anime you watch and the manga you read. Press <b>Link my accounts</b> to copy your list from Kitsu, AniList or MyAnimeList.','Reading in Mihon? Link Kitsu or AniList there (<b>Settings → Tracking</b>) and the same account in My List. Chapters you read on the phone show up here.','<b>Anime Cam → Anime Character</b> turns your face into an anime character that copies you. Pick <b>Hand frame</b> to show it only between your fingers.']],
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
-const WHATS_NEW=[{n:773,d:'2026-12-30',items:[['better','spark','Revi','Every Revi mode has the same top bar: mode menu and Chat menu. Typing bar buttons all look the same','Revi','','noema']]},{n:772,d:'2026-12-30',items:[['better','spark','Revi','Phones use the same layout as laptops: Vision, Pilot and Flow sit in the typing bar. Private chat looks the same as a normal chat','Revi','','noema']]},
+const WHATS_NEW=[{n:777,d:'2026-12-30',items:[['fix','file','Notes','Long note details now scroll smoothly so you can keep typing more','Notes','','']]},{n:773,d:'2026-12-30',items:[['better','spark','Revi','Every Revi mode has the same top bar: mode menu and Chat menu. Typing bar buttons all look the same','Revi','','noema']]},{n:772,d:'2026-12-30',items:[['better','spark','Revi','Phones use the same layout as laptops: Vision, Pilot and Flow sit in the typing bar. Private chat looks the same as a normal chat','Revi','','noema']]},
 {n:771,d:'2026-12-30',items:[['new','home','Home','New eye button beside the scenes: it hides everything so you see only the moving scene. Tap, click or press any key to bring it back','Home','','']]},{n:770,d:'2026-12-30',items:[['fix','spark','Revi','Asking Revi what she looks like no longer searches the web for a picture and hides her','Revi','','noema']]},{n:769,d:'2026-12-30',items:[['better','spark','Revi','Tidier top bar: one Voice menu (mode, HUD or Waifu) and one Chat menu (new, private, transcript, memory); full screen removed','Revi','','noema'],['new','spark','Revi','Waifu moves when asked: wave, nod, dance, bow, spin and more. She knows how she looks, and you can talk over her to stop her (Settings > Voice)','Revi','','noema']]},
 {n:768,d:'2026-12-30',items:[['better','home','Home','More realistic moving scenes (Aurora, Hanabi, Sea and City): smoother lights, natural clouds and coastlines, soft water reflections, tiny scale details and no oval moon on phones','Home','','']]},
 {n:766,d:'2026-12-30',items:[['new','home','Home','New moving scenes: a moonlit Sea with a lighthouse and sailboat, and a night City with windows, searchlights, a plane and a train. The flat pictures are gone','Home','','']]},
