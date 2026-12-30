@@ -62,11 +62,11 @@
   ];
 
   const ATMOS = [
+    ['live', 'Live Weather'],
     ['rain', 'Rainy Night'],
     ['neon', 'Neon Night'],
     ['dusk', 'Golden Dusk'],
-    ['day', 'Tropical Day'],
-    ['auto', 'Live SG']
+    ['day', 'Tropical Day']
   ];
   const CAMS = [
     ['orbit', 'Cinematic'],
@@ -98,9 +98,10 @@
   const loadPrefs = () => {
     try {
       const v = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      const atmoRaw = v.atmo === 'auto' ? 'live' : v.atmo;
       return {
         area: AREAS.some(a => a.id === v.area) ? v.area : 'marina',
-        atmo: ATMOS.some(a => a[0] === v.atmo) ? v.atmo : 'rain',
+        atmo: ATMOS.some(a => a[0] === atmoRaw) ? atmoRaw : 'live',
         cam: CAMS.some(c => c[0] === v.cam) ? v.cam : 'orbit',
         car: CARS.some(c => c[0] === v.car) ? v.car : 'coupe',
         paint: PAINTS.some(p => p[0] === v.paint) ? v.paint : PAINTS[0][0],
@@ -111,7 +112,7 @@
         sound: !!v.sound
       };
     } catch {
-      return { area: 'marina', atmo: 'rain', cam: 'orbit', car: 'coupe', paint: PAINTS[0][0], speed: 'norm', tour: true, autohide: true, rain: true, sound: false };
+      return { area: 'marina', atmo: 'live', cam: 'orbit', car: 'coupe', paint: PAINTS[0][0], speed: 'norm', tour: true, autohide: true, rain: true, sound: false };
     }
   };
   const savePrefs = () => {
@@ -119,14 +120,40 @@
   };
 
   let S = { ...loadPrefs(), paused: false, drawer: false, wall: false, quiet: false, tourLeft: 36 };
-  let G = null, idleTimer = 0, clockTimer = 0;
+  let G = null, idleTimer = 0, clockTimer = 0, weatherBridge = null, activeCtl = null;
 
   const sgHour = () => { const d = new Date(Date.now() + 8 * 3600e3); return d.getUTCHours() + d.getUTCMinutes() / 60; };
   const sgClockStr = () => new Date().toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' });
-  const atmoNow = () => {
-    if (S.atmo !== 'auto') return S.atmo;
+  const nearestAreaId = (lon, lat) => {
+    let best = AREAS[0], d = 1e9;
+    for (const a of AREAS) {
+      const e = Math.hypot(a.center[0] - lon, a.center[1] - lat);
+      if (e < d) { d = e; best = a; }
+    }
+    return best.id;
+  };
+  const liveState = () => {
+    const a = areaObj();
+    const wx = weatherBridge?.getWeatherAt?.(a.center[0], a.center[1]) || null;
+    if (S.atmo !== 'live') {
+      return {
+        palKey: S.atmo,
+        raining: S.atmo === 'rain' && S.rain,
+        wet: S.atmo === 'rain' ? 1 : S.atmo === 'neon' ? 0.72 : S.atmo === 'dusk' ? 0.25 : 0,
+        storm: false,
+        wx
+      };
+    }
     const h = sgHour();
-    return h >= 7 && h < 17.8 ? 'day' : h >= 17.8 && h < 19.3 ? 'dusk' : 'rain';
+    const ph = wx?.phase || (h >= 6.5 && h < 11 ? 'morning' : h >= 11 && h < 18.2 ? 'afternoon' : h >= 18.2 && h < 19.5 ? 'evening' : 'night');
+    const raining = !!(wx?.raining) && S.rain;
+    const wet = wx ? (wx.rainIntensity || (wx.raining ? 0.85 : 0)) : 0;
+    const palKey = ph === 'night'
+      ? (raining || wet > 0.35 ? 'rain' : 'neon')
+      : ph === 'evening' ? 'dusk'
+      : ph === 'morning' ? (raining ? 'overcast' : 'morn')
+      : (raining ? 'overcast' : 'day');
+    return { palKey, raining, wet, storm: !!(wx?.storm) && S.rain, wx };
   };
   const areaObj = () => AREAS.find(a => a.id === S.area) || AREAS[0];
 
@@ -163,7 +190,7 @@
         rainSrc.start(); engOsc.start();
         audioNode = { gain: master, rainGain, engOsc };
       }
-      const isRain = atmoNow() === 'rain' && S.rain;
+      const isRain = liveState().raining;
       audioNode.rainGain.gain.setTargetAtTime(isRain ? 0.28 : 0.05, AC.currentTime, 0.25);
       const spdMult = (SPEEDS.find(x => x[0] === S.speed)?.[2] || 1);
       audioNode.engOsc.frequency.setTargetAtTime(52 + spdMult * 18, AC.currentTime, 0.3);
@@ -268,9 +295,11 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
 
   function updateUI() {
     const a = areaObj(), st = $('sgd-stage'); if (!st) return;
+    const { wx } = liveState();
+    const wxInfo = wx?.area ? ` · ${wx.icon} ${wx.area.text}${wx.temp != null ? ` ${wx.temp.toFixed(0)}°C` : ''}` : '';
     const loc = $('sgd-loc-text'), mark = $('sgd-mark');
-    if (loc) loc.innerHTML = `<b>${esc(a.name)}</b><small>${esc(a.sub)} · ${sgClockStr()}</small>`;
-    if (mark) mark.innerHTML = `<b>${esc(a.name)}</b>${esc(a.sub)} · ${sgClockStr()}`;
+    if (loc) loc.innerHTML = `<b>${esc(a.name)}</b><small>${esc(a.sub)}${esc(wxInfo)} · ${sgClockStr()}</small>`;
+    if (mark) mark.innerHTML = `<b>${esc(a.name)}</b>${esc(a.sub)}${esc(wxInfo)} · ${sgClockStr()}`;
     const tb = $('sgd-tour-btn'); if (tb) { tb.classList.toggle('on', S.tour); tb.setAttribute('aria-pressed', S.tour); }
     const pb = $('sgd-play-btn'); if (pb) { pb.innerHTML = S.paused ? ICO.play : ICO.pause; pb.setAttribute('aria-label', S.paused ? 'Drive' : 'Pause'); pb.title = S.paused ? 'Drive' : 'Pause'; }
     const wb = $('sgd-wall-btn'); if (wb) { wb.classList.toggle('on', S.wall); wb.innerHTML = (S.wall ? ICO.exit : ICO.full) + `<span class="lbl">${S.wall ? 'Exit' : 'Wallpaper'}</span>`; }
@@ -315,10 +344,14 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
     updateUI(); wakeUI();
   }
 
-  function page() {
+  let cleanupListeners = null;
+
+  function page(host) {
     css();
-    document.getElementById('app').innerHTML = `<div class="gm-page sgd-page" id="sg-drive">
-      <header class="dashboard-head gm-head"><h2>SG Drive</h2></header>
+    const target = host || document.getElementById('app');
+    const standalone = target.id === 'app';
+    target.innerHTML = `<div class="${standalone ? 'gm-page sgd-page' : 'sgd-wrap'}" id="sg-drive">
+      ${standalone ? '<header class="dashboard-head gm-head"><h2>SG Drive</h2></header>' : ''}
       <div class="sgd-stage" id="sgd-stage">
         <canvas id="sgd-cv" aria-label="3D live wallpaper of a car driving through areas of Singapore"></canvas>
         <div class="sgd-veil" id="sgd-veil"></div>
@@ -355,19 +388,24 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
       }
     };
     const onKey = e => {
-      if (!$('sg-drive')) { document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('keydown', onKey); return; }
+      if (!$('sg-drive')) { cleanupListeners?.(); return; }
       if (e.key === 'Escape' && S.wall && !document.fullscreenElement) { toggleWall(false); return; }
       if (e.key === ' ' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); S.paused = !S.paused; updateUI(); syncAudio(); }
       wakeUI();
     };
     document.addEventListener('fullscreenchange', onFs);
     document.addEventListener('keydown', onKey);
+    cleanupListeners = () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      document.removeEventListener('keydown', onKey);
+      cleanupListeners = null;
+    };
 
     clearInterval(clockTimer);
     clockTimer = setInterval(() => {
       if (!$('sg-drive')) { clearInterval(clockTimer); return; }
       updateUI();
-      if (S.atmo === 'auto') G?.applyAtmo();
+      if (S.atmo === 'live') G?.applyAtmo();
     }, 30000);
 
     updateUI();
@@ -1408,21 +1446,26 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
 
     /* ---------- Atmosphere & Color Grading ---------- */
     const ATMO_PAL = {
-      rain: { sky: '#0c162b', hor: '#203454', fog: '#182842', fogD: 0.0072, hemi: 0.92, sun: 0.55, sunC: '#8eb6eb', emit: 0.90, lamp: 2.8, refl: 0.62, rough: 0.14, exp: 1.15, star: 0.15, envA: '#ffcf7d', envP: 1.15, fill: 1.85 },
-      neon: { sky: '#080c20', hor: '#201948', fog: '#141233', fogD: 0.0046, hemi: 0.80, sun: 0.42, sunC: '#a89cff', emit: 1.12, lamp: 3.0, refl: 0.52, rough: 0.18, exp: 1.20, star: 0.90, envA: '#9ed4ff', envP: 1.20, fill: 1.75 },
-      dusk: { sky: '#574f82', hor: '#e3875b', fog: '#b0786c', fogD: 0.0042, hemi: 1.05, sun: 1.75, sunC: '#ffae6e', emit: 0.35, lamp: 1.4, refl: 0.22, rough: 0.38, exp: 1.08, star: 0.10, envA: '#ffc08a', envP: 0.95, fill: 0.70 },
-      day:  { sky: '#5aa8eb', hor: '#c4e3fc', fog: '#b7daf7', fogD: 0.0022, hemi: 1.25, sun: 2.00, sunC: '#fff6e4', emit: 0.00, lamp: 0.0, refl: 0.02, rough: 0.62, exp: 1.02, star: 0.00, envA: '#ffffff', envP: 0.85, fill: 0.30 }
+      rain:     { sky: '#0c162b', hor: '#203454', fog: '#182842', fogD: 0.0072, hemi: 0.92, sun: 0.55, sunC: '#8eb6eb', emit: 0.90, lamp: 2.8, refl: 0.62, rough: 0.14, exp: 1.15, star: 0.15, envA: '#ffcf7d', envP: 1.15, fill: 1.85, dark: true },
+      neon:     { sky: '#080c20', hor: '#201948', fog: '#141233', fogD: 0.0046, hemi: 0.80, sun: 0.42, sunC: '#a89cff', emit: 1.12, lamp: 3.0, refl: 0.52, rough: 0.28, exp: 1.20, star: 0.90, envA: '#9ed4ff', envP: 1.20, fill: 1.75, dark: true },
+      dusk:     { sky: '#574f82', hor: '#e3875b', fog: '#b0786c', fogD: 0.0042, hemi: 1.05, sun: 1.75, sunC: '#ffae6e', emit: 0.35, lamp: 1.4, refl: 0.22, rough: 0.38, exp: 1.08, star: 0.10, envA: '#ffc08a', envP: 0.95, fill: 0.70, dark: true },
+      morn:     { sky: '#7ab7f2', hor: '#f5cfa8', fog: '#d7cabd', fogD: 0.0026, hemi: 1.15, sun: 1.75, sunC: '#ffd1a3', emit: 0.06, lamp: 0.35, refl: 0.05, rough: 0.54, exp: 1.04, star: 0.00, envA: '#ffd9b0', envP: 0.90, fill: 0.40, dark: false },
+      overcast: { sky: '#495b70', hor: '#7f93a8', fog: '#738599', fogD: 0.0056, hemi: 0.98, sun: 0.72, sunC: '#c8d6e6', emit: 0.28, lamp: 1.3, refl: 0.46, rough: 0.18, exp: 0.98, star: 0.00, envA: '#c8dcf2', envP: 0.90, fill: 0.85, dark: true },
+      day:      { sky: '#5aa8eb', hor: '#c4e3fc', fog: '#b7daf7', fogD: 0.0022, hemi: 1.25, sun: 2.00, sunC: '#fff6e4', emit: 0.00, lamp: 0.0, refl: 0.02, rough: 0.62, exp: 1.02, star: 0.00, envA: '#ffffff', envP: 0.85, fill: 0.30, dark: false }
     };
+    let curBaseHemi = 0.92, curBaseBg = new T.Color('#203454'), lightningFlash = 0, nextBoltAt = 5;
 
     function applyAtmoVisuals() {
-      const k = atmoNow(), p = ATMO_PAL[k];
+      const st = liveState(), k = st.palKey, p = ATMO_PAL[k] || ATMO_PAL.rain;
+      const wet = Math.max(0, Math.min(1, st.wet));
       updateEnvMap(p.sky, p.hor, p.envA, p.envP);
       lampGlowLight.intensity = p.lamp * 1.15;
       carFillLight.intensity = p.fill;
       const sc1 = new T.Color(p.sky), hc = new T.Color(p.hor);
-      scene.background = hc;
+      curBaseBg.copy(hc);
+      scene.background = curBaseBg.clone();
       scene.fog.color.set(p.fog);
-      scene.fog.density = k === 'rain' && S.rain ? p.fogD : p.fogD * 0.65;
+      scene.fog.density = st.raining ? Math.max(p.fogD, 0.0058) : p.fogD * (0.65 + wet * 0.45);
       const tmp = new T.Color();
       for (let i = 0; i < skyPos.count; i++) {
         const t = Math.max(0, Math.min(1, skyPos.getY(i) / 900 + 0.1));
@@ -1431,29 +1474,32 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
       }
       skyGeo.attributes.color.needsUpdate = true;
       stars.material.opacity = p.star;
-      celest.material.color.set(k === 'day' ? '#fff8df' : k === 'dusk' ? '#ffc080' : '#dce8ff');
-      celest.position.set(k === 'dusk' ? -420 : 280, k === 'dusk' ? 110 : 380, -520);
+      celest.material.color.set(k === 'day' || k === 'morn' ? '#fff8df' : k === 'dusk' ? '#ffc080' : '#dce8ff');
+      celest.position.set(k === 'dusk' || k === 'morn' ? -420 : 280, k === 'dusk' || k === 'morn' ? 110 : 380, -520);
+      celest.visible = k !== 'overcast';
+      curBaseHemi = p.hemi;
       hemi.intensity = p.hemi; hemi.color.set(p.hor);
       sun.intensity = p.sun; sun.color.set(p.sunC);
       sun.position.copy(celest.position).normalize().multiplyScalar(80);
       for (const wm of wallMats) wm.emissiveIntensity = p.emit;
       envMats.lampHead.emissiveIntensity = p.lamp;
-      envMats.lampRefl.opacity = p.refl;
-      heroRoadMat.roughness = p.rough;
-      heroRoadMat.metalness = k === 'rain' ? 0.36 : k === 'neon' ? 0.28 : 0.12;
-      heroRoadMat.emissiveIntensity = k === 'day' ? 0.05 : k === 'dusk' ? 0.25 : 0.65;
-      envMats.roadMain.roughness = Math.min(0.7, p.rough + 0.1);
-      groundMat.color.set(k === 'day' ? '#495a46' : k === 'dusk' ? '#2c303a' : '#181e29');
-      seaMat.color.set(k === 'day' ? '#1b6496' : k === 'dusk' ? '#244263' : '#091b30');
+      envMats.lampRefl.opacity = Math.max(p.refl, wet * 0.56);
+      heroRoadMat.roughness = Math.min(p.rough, 0.62 - wet * 0.48);
+      heroRoadMat.metalness = Math.max(k === 'rain' ? 0.36 : k === 'neon' ? 0.28 : 0.12, wet * 0.36);
+      heroRoadMat.emissiveIntensity = k === 'day' && wet < 0.2 ? 0.05 : k === 'dusk' ? 0.25 : 0.65;
+      envMats.roadMain.roughness = Math.min(0.7, heroRoadMat.roughness + 0.1);
+      groundMat.color.set(k === 'day' || k === 'morn' ? '#495a46' : k === 'dusk' || k === 'overcast' ? '#2c303a' : '#181e29');
+      seaMat.color.set(k === 'day' || k === 'morn' ? '#1b6496' : k === 'dusk' ? '#244263' : '#091b30');
       R.toneMappingExposure = p.exp;
-      rainLines.visible = k === 'rain' && S.rain;
+      rainLines.visible = st.raining;
+      rainMat.opacity = 0.24 + wet * 0.22;
       if (carRig) {
-        const lightsOn = k !== 'day';
-        carRig.coneMat.opacity = lightsOn ? (k === 'rain' ? 0.12 : 0.07) : 0;
+        const lightsOn = p.dark || st.raining;
+        carRig.coneMat.opacity = lightsOn ? (st.raining ? 0.12 : 0.07) : 0;
         carRig.spot.intensity = lightsOn ? 14 : 0;
         carRig.tailLight.intensity = lightsOn ? 1.5 : 0.3;
-        carRig.refHeadMat.opacity = lightsOn ? p.refl * 0.85 : 0;
-        carRig.refTailMat.opacity = lightsOn ? p.refl : 0.08;
+        carRig.refHeadMat.opacity = lightsOn ? Math.max(p.refl, wet * 0.55) * 0.85 : 0;
+        carRig.refTailMat.opacity = lightsOn ? Math.max(p.refl, wet * 0.6) : 0.08;
       }
     }
 
@@ -1471,17 +1517,40 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
     };
     const ro = new ResizeObserver(fit); ro.observe(stage); fit();
 
-    let last = performance.now(), raf = 0;
+    let last = performance.now(), raf = 0, disposed = false;
     const pNow = new T.Vector3(), pAhead = new T.Vector3(), tgNow = new T.Vector3(), tgNext = new T.Vector3(), rightV = new T.Vector3();
 
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(raf);
+      ro.disconnect(); clearInterval(clockTimer); clearTimeout(idleTimer); clearTimeout(toastT);
+      cleanupListeners?.(); stopAudio();
+      if (envRT) envRT.dispose(); pmrem.dispose(); R.dispose();
+      G = null;
+    }
+
     function loop(now) {
-      if (!$('sg-drive') || $('sgd-cv') !== cv) {
-        ro.disconnect(); clearInterval(clockTimer); clearTimeout(idleTimer); stopAudio();
-        if (envRT) envRT.dispose(); pmrem.dispose(); R.dispose(); G = null; return;
+      if (disposed || !$('sg-drive') || $('sgd-cv') !== cv) {
+        dispose(); return;
       }
       raf = requestAnimationFrame(loop);
       if (document.hidden) { last = now; return; }
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), t = now / 1000; last = now;
+
+      // Occasional distant sky lightning when live Singapore weather reports thunder/lightning
+      if (liveState().storm && !S.paused && !CALM) {
+        nextBoltAt -= dt;
+        if (nextBoltAt <= 0) { lightningFlash = 1; nextBoltAt = 6 + Math.random() * 9; }
+      }
+      if (lightningFlash > 0) {
+        lightningFlash = Math.max(0, lightningFlash - dt * 4.5);
+        hemi.intensity = curBaseHemi + lightningFlash * 2.4;
+        scene.background.copy(curBaseBg).lerp(col.set('#dbeaff'), lightningFlash * 0.55);
+      } else {
+        hemi.intensity = curBaseHemi;
+        scene.background.copy(curBaseBg);
+      }
 
       // Auto-tour countdown
       if (S.tour && !S.paused && !CALM) {
@@ -1616,13 +1685,34 @@ body:has(.sgd-wall) :is(#app-nav,#menufab,#chatfab,#lil-global-top){display:none
     }
 
     raf = requestAnimationFrame(loop);
-    G = { loadArea, rebuildCar, applyAtmo: applyAtmoVisuals, setCamMode };
+    G = { loadArea, rebuildCar, applyAtmo: applyAtmoVisuals, setCamMode, dispose };
   }
 
-  window.sgDriveMount = () => {
+  window.sgDriveMount = (host, opts = {}) => {
+    activeCtl?.unmount?.();
+    weatherBridge = opts.bridge || null;
     S = { ...loadPrefs(), paused: false, drawer: false, wall: false, quiet: false, tourLeft: 36 };
-    page();
+    if (opts.area && AREAS.some(a => a.id === opts.area)) { S.area = opts.area; savePrefs(); }
+    else if (opts.lon != null && opts.lat != null) { S.area = nearestAreaId(opts.lon, opts.lat); savePrefs(); }
+    const target = host || document.getElementById('app');
+    page(target);
     void start3d();
     syncAudio();
+    const ctlObj = {
+      unmount() {
+        if (S.wall && document.fullscreenElement) { try { document.exitFullscreen(); } catch { } }
+        G?.dispose();
+        cleanupListeners?.();
+        clearInterval(clockTimer); clearTimeout(idleTimer); clearTimeout(toastT);
+        stopAudio();
+        if (target && target.contains($('sg-drive'))) target.innerHTML = '';
+        if (activeCtl === ctlObj) activeCtl = null;
+      },
+      syncWeather() { updateUI(); G?.applyAtmo(); syncAudio(); },
+      setArea(id) { switchArea(id); },
+      driveNear(lon, lat) { switchArea(nearestAreaId(lon, lat)); }
+    };
+    activeCtl = ctlObj;
+    return ctlObj;
   };
 })();

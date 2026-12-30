@@ -14,7 +14,6 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 ;
 ;
 ;
-;
 function funCatalog(){return funAllCatalog()}
 ;
 ;
@@ -375,4 +374,4 @@ function gamesPage(){
 function animeHubPage(){gamesPage()}
 ;({funSaveFolders,editBarHTML,funFolderPage,entertainmentPage,funOverviewPage,gamesPage,animeHubPage})
 //# sourceURL=lil-part-fun.js
-/*v=fc14615ee4*/
+/*v=093b828754*/

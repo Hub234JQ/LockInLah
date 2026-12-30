@@ -11,7 +11,6 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
 const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
 let FUN_EDIT=false,FUN_CUR_FOLDER='';
 const GUEST_FUN=['anime-play','ksing','chess','puzzles','tcg','jutsu','fog','booth','dance','ice-breaker','board-games','sports','piano','courts','weather','read','news','learn','lang','guitar','mrt','analytics'];
-GUEST_FUN.push('sg-drive');
 function funAllCatalog(){
   const guest=signedOutVisitor(),may=x=>window.canAccessView?.(x.id)!==false;
   const list=[
@@ -33,8 +32,7 @@ function funAllCatalog(){
     {id:'board-games',a:'nav:board-games',ic:'users',name:'Board Games',desc:'Connect 4, Tic-tac-toe, Colour Clash, Poker, Island Tycoon and Mystery Manor',color:'#2f5bd8',cat:'Game'},
     {id:'sports',a:'nav:sports',ic:'zap',name:'Sports',desc:'Bowling, Pool, Table Tennis and Soccer',color:'#16a34a',cat:'Game'},
     {id:'ice-breaker',a:'nav:ice-breaker',ic:'users',name:'Ice Breaker',desc:'Quick games for a new class or group',color:'#e2ad27',cat:'Game'},
-    {id:'weather',a:'nav:weather',ic:'map',name:'Weather',desc:'3D Singapore map with live weather and pretend disasters',color:'#7cc4ff',cat:'Tool'},
-    {id:'sg-drive',a:'nav:sg-drive',ic:'map',name:'SG Drive',desc:'Live 3D wallpaper of a car cruising across Singapore',color:'#38bdf8',cat:'Tool'},
+    {id:'weather',a:'nav:weather',ic:'map',name:'Weather',desc:'3D Singapore map, live weather, pretend disasters & SG Drive wallpaper',color:'#7cc4ff',cat:'Tool'},
     {id:'cooking',a:'nav:cooking',ic:'list',name:'Cooking Guide',desc:'Turn a cooking video into ingredients and steps to tick off',color:'#f59e0b',cat:'Tool'},
     {id:'courts',a:'nav:courts',ic:'map',name:'Court Finder',desc:'Free ActiveSG courts and your bookings',color:'#8fd6b1',cat:'Tool'},
     ...(FEAT.story&&FEAT.ai?[{id:'story',a:'story-open',ic:'book',name:'AI Story',desc:'Make your own comic. You choose what happens',color:'#f472b6',cat:'Game'}]:[]),
@@ -76,7 +74,7 @@ function funDefaultFolders(){
     {id:'games',name:'Games',ic:'game',items:['ksing','chess','tcg','booth','puzzles','board-games','sports','ice-breaker','story']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','anime-list','watch-folder']},
     musicFolder(),
-    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','sg-drive','cooking']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['read','news','learn','lang','analytics','mrt','courts','weather','cooking']}
   ];
 }
 function funLoadFolders(){
@@ -85,7 +83,7 @@ function funLoadFolders(){
   /* Enforce single-folder ownership so no item appears duplicated across two folders */
   const seen=new Set();
   for(const f of list){
-    f.items=(f.items||[]).filter(id=>{if(seen.has(id))return false;seen.add(id);return true});
+    f.items=(f.items||[]).filter(id=>{if(id==='sg-drive'||seen.has(id))return false;seen.add(id);return true});
   }
   // Card layouts already include these defaults. Do not re-add pages the user removed.
   const legacy=saved&&!list.some(f=>Array.isArray(f.layout));
@@ -171,10 +169,6 @@ function funLoadFolders(){
   if(saved&&!ls.get('amlq-fun-seed-sports',false)){ // add the new Sports tile next to Board Games once
     if(!seen.has('sports')){const f=list.find(x=>x.items.includes('board-games'))||list.find(x=>x.id==='games')||list[0];if(f){const i=f.items.indexOf('board-games');f.items.splice(i<0?f.items.length:i+1,0,'sports');seen.add('sports')}}
     ls.set('amlq-fun-seed-sports',true);funSaveFolders(list);
-  }
-  if(saved&&!ls.get('amlq-fun-seed-sg-drive',false)){
-    if(!seen.has('sg-drive')){const f=list.find(x=>x.items.includes('weather'))||list.find(x=>x.id==='tools')||list[list.length-1];if(f){const i=f.items.indexOf('weather');f.items.splice(i<0?f.items.length:i+1,0,'sg-drive');seen.add('sg-drive')}}
-    ls.set('amlq-fun-seed-sg-drive',true);funSaveFolders(list);
   }
   return list;
 }
