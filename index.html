@@ -13164,7 +13164,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=797; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=798; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17232,6 +17232,7 @@ const HELP_GUIDE=[
   ['lock','Backup and privacy',['<b>Settings → Account</b> can save a backup file, bring one back, or remove your account.','Found a bug or have an idea? Use the <b>Feedback</b> tab here. You can see its status below the form.']]
 ];
 const WHATS_NEW=[
+{n:798,d:'2026-12-31',items:[['fix','spark','Weather','3D Map: the car now starts on open ground (not inside a building) and is bigger on the photo-real city; phone layout keeps the arrows clear of the menu button','Weather','','']]},
 {n:797,d:'2026-12-31',items:[['fix','spark','Weather','3D Map: the car no longer gets stuck on the bumpy photo-real ground, the camera follows from a little higher so the city looks sharper, and explosions show in front of buildings','Weather','','']]},
 {n:796,d:'2026-12-31',items:[['new','spark','Weather','3D Map: drive a car through the real city (arrow keys or on-screen arrows), Where am I shows a pin at your spot, sharper photo-real buildings, rain as streaks, disasters fixed on the photo-real city','Weather','','']]},
 {n:795,d:'2026-12-31',items:[['fix','spark','Weather','3D Map and Real 3D are now one tab: it opens on the real city with live weather (rain, clouds, lightning, time of day, lit windows at night). Whole island shows the island map','Weather','','']]},
