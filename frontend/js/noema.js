@@ -2673,6 +2673,7 @@ body.noe-on #lil-global-top{display:none!important}
   /* ---------- Panels and buttons ---------- */
   /* what to find a picture of. only: they asked for just the picture, so the AI is not needed */
   function pictureOf(q) {
+    if (/\b(?:what (?:do|does|did) (?:you|u|revi|i|me|we) (?:look|looks) like|(?:pictures?|photos?|images?|pics?) of (?:you|u|yourself|revi|me|myself|us))\b/i.test(q)) return null; // about her or you: not a web picture
     const t = q.replace(/\s+/g, ' ').trim().replace(/[\s?.!]+$/, '').replace(/^(?:(?:hey |hi |ok )?revi,? |please,? |pls |can you |could you |would you |will you |can i (?:see|get|have) |i(?:'d| would) like (?:to see )?|i want (?:to see )?|i wanna see |let me see )+/i, '').replace(/,? (?:please|pls)$/i, '');
     const P = '(?:pictures?|images?|photos?|photographs?|pics?|illustrations?|drawings?|diagrams?)', ask = '(?:(?:show|find|get|give|display|bring up|pull up|search for|see)(?: me| us)? )?', the = '(?:(?:an?|the|some|any|another) )?';
     const tidy = x => x.replace(/^(?:an?|the|some|my) /i, '').trim().slice(0, 80), again = x => /^(?:it|that|this|them|one|him|her)$/i.test(x) ? S.subject : x, re = x => new RegExp(x, 'i');

@@ -10,3 +10,10 @@ test('move requests are understood', () => {
 test('questions about moves are not commands', () => {
   for (const q of ['what is a sine wave', 'how do I dance salsa', 'explain the heart', 'wave function collapse in quantum physics', 'who invented the bow and arrow']) assert.equal(moveOf(q), null, q);
 });
+test('"what do you look like" is not a web picture search', () => {
+  const i = src.indexOf('  function pictureOf(q) {'), body = src.slice(i, src.indexOf('  function closePicture'));
+  const S = { subject: '' }, pictureOf = new Function('S', body + '\nreturn pictureOf;')(S);
+  assert.equal(pictureOf('what do you look like?'), null);
+  assert.equal(pictureOf('Revi, what does revi look like'), null);
+  assert.ok(pictureOf('what does a koala look like'));
+});
