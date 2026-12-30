@@ -277,6 +277,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:796,d:'2026-12-31',items:[['new','spark','Weather','3D Map: drive a car through the real city (arrow keys or on-screen arrows), Where am I shows a pin at your spot, sharper photo-real buildings, rain as streaks, disasters fixed on the photo-real city','Weather','','']]},
 {n:795,d:'2026-12-31',items:[['fix','spark','Weather','3D Map and Real 3D are now one tab: it opens on the real city with live weather (rain, clouds, lightning, time of day, lit windows at night). Whole island shows the island map','Weather','','']]},
 {n:794,d:'2026-12-31',items:[['new','spark','Weather','New Real 3D tab: Singapore from real data (satellite ground and real building shapes, or the photo-real city with your own free Cesium ion key). Pick Meteor, Tornado, Flood, Lightning, Earthquake or Tsunami and tap the city','Weather','','']]},
 {n:793,d:'2026-12-31',items:[['new','spark','Weather','SG Drive looks more real: street lamps and headlights glow, buildings have smaller windows lit in different colours, and the red tail-light smear is softer','Weather','','']]},
