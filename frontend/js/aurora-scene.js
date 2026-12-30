@@ -33,7 +33,7 @@
     afternoon: { sky: [[0, '#2e72be'], [.6, '#7db2e2'], [1, '#d3e7f6']], a: .94, haze: 'rgba(178,208,238,', far: .6, near: .34, all: .18 },
     evening: { sky: [[0, '#252b66'], [.55, '#9a4f7d'], [1, '#f2985a']], a: .8, haze: 'rgba(176,104,122,', far: .42, near: .2, all: .08 }
   };
-  const phase = () => { const o = window._scenePhase; if (o) return o; const h = new Date().getHours(); return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'afternoon' : h >= 17 && h < 19 ? 'evening' : 'night'; };
+  const phase = () => { let o = window._scenePhase; try { o = o || localStorage.getItem('rq-scene-time'); } catch {} if (o) return o; const h = new Date().getHours(); return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'afternoon' : h >= 17 && h < 19 ? 'evening' : 'night'; };
   const seen = {}, phaseChanged = k => { const p = phase(); if (seen[k] === p) return false; seen[k] = p; return true; };
   function skyGrade(c, w, hz) { const p = PH[phase()]; if (!p) return; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = p.a; c.fillStyle = makeGrad(c, 0, 0, 0, hz, p.sky); c.fillRect(0, 0, w, hz); c.restore(); }
   function haze(cvs, k) { const p = PH[phase()]; if (!p || !p[k]) return; const x = cvs.getContext('2d'); x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = p.haze + p[k] + ')'; x.fillRect(0, 0, cvs.width, cvs.height); x.restore(); }

@@ -34,7 +34,7 @@ function sceneAuto(){const h=new Date().getHours();return h>=5&&h<8?'dawn':h>=8&
 function sceneNow(){const v=scenePick();if(v==='off')return '';return 'night'} // every scene left is a night scene
 function sceneApply(){const r=document.documentElement,s=sceneNow();if(s){r.dataset.scene=s;r.dataset.pic=scenePic()}else{delete r.dataset.scene;delete r.dataset.pic}applyTheme();auroraLoad()}
 /* the Aurora picture moves, so it is drawn by frontend/js/aurora-scene.js, loaded only when picked */
-function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=6';s.defer=true;document.head.appendChild(s)}
+function auroraLoad(){const r=document.documentElement;if(!r.dataset.scene||window.auroraScene||document.getElementById('aurora-js'))return;const s=document.createElement('script');s.id='aurora-js';s.src='./frontend/js/aurora-scene.js?v=7';s.defer=true;document.head.appendChild(s)}
 if(NEW_DESIGN)auroraLoad();
 /* the small switch on Home: pictures only; the time of day follows the clock (owner, 30 Dec 2026). Settings > Look still lets you fix a time */
 function sceneBarHTML(){
@@ -45,11 +45,13 @@ function sceneHTML(){
   const p=scenePicNow(),t=scenePick();
   return `<section class="lk-s"><h3>Scene</h3><p class="mut" style="margin:-4px 0 10px">A picture behind every page. Each one moves. Light, Dark and Glass above set the colour of the boxes.</p>
     <div class="sc-tiles" role="group" aria-label="Picture">${SCENE_PICS.map(([k,n])=>`<button type="button" class="sc-tile${k===p?' on':''}" data-scene-pic="${k}" aria-pressed="${k===p}"><i data-scene-art="${k}"${SCENE_DRAWN.includes(k)?` style="background:${sceneArt(k)} center bottom/cover"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>
+    ${p==='off'?'':`<h4 class="sc-sub">Time of day</h4><p class="mut" style="margin:-4px 0 8px">Auto follows the clock. Pick one to try how it looks.</p><div class="set-tabs" role="group" aria-label="Time of day">${[['auto','Auto'],['morning','Morning'],['afternoon','Afternoon'],['evening','Evening'],['night','Night']].map(([k,n])=>{const on=(localStorage.getItem('rq-scene-time')||'auto')===k;return `<button type="button" class="chip${on?' on':''}" data-scene-time="${k}" aria-pressed="${on}">${n}</button>`}).join('')}</div>`}
     ${true?'':`<h4 class="sc-sub">Time of day</h4><div class="sc-tiles" role="group" aria-label="Time of day">${SCENES.map(([k,n])=>`<button type="button" class="sc-tile${k===t?' on':''}" data-scene-pick="${k}" aria-pressed="${k===t}"><i data-scene-art="${k==='auto'?sceneAuto():k}" data-pic="${p}"${SCENE_DRAWN.includes(p)?` style="--bl-mtn:${sceneArt(p)}"`:''}></i><b>${sceneIco(k)}${n}</b></button>`).join('')}</div>`}</section>`;
 }
 function sceneRedraw(sel){if(VIEW==='start'){startPage();app.querySelector(sel)?.focus({preventScroll:true})}else lookRedraw(sel)}
 document.addEventListener('click',e=>{
   if(!NEW_DESIGN)return;
+  const tm=e.target.closest?.('[data-scene-time]');if(tm){const k=tm.dataset.sceneTime;if(k==='auto')localStorage.removeItem('rq-scene-time');else localStorage.setItem('rq-scene-time',k);sceneRedraw(`[data-scene-time="${k}"]`);return}
   const s=e.target.closest?.('[data-scene-pick]');if(s){ls.set(SCENE_KEY,s.dataset.scenePick);sceneApply();sceneRedraw(`[data-scene-pick="${s.dataset.scenePick}"]`);if(e.detail)document.activeElement?.blur();return}
   const p=e.target.closest?.('[data-scene-pic]');if(p){const k=p.dataset.scenePic;if(k==='off')ls.set(SCENE_KEY,'off');else{ls.set(SCENE_PIC_KEY,k);if(scenePick()==='off'||p.closest('.ht-sc'))ls.set(SCENE_KEY,'auto')}sceneApply();sceneRedraw(`[data-scene-pic="${k}"]`);if(e.detail)document.activeElement?.blur();return}
   if(e.target.closest?.('[data-nd-look-pick]')&&scenePick()!=='off')setTimeout(sceneApply,0); // the scene follows the new Look
