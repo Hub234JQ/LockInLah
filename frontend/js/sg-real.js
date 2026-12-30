@@ -28,6 +28,11 @@
 .sgr-stage canvas{display:block;width:100%;height:100%}
 .sgr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.sgr-bar b{font-size:13px;opacity:.8;margin-right:2px}
 .sgr-chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line,#8884);background:var(--card,rgba(127,127,127,.08));color:inherit;font:600 13px/1 inherit;cursor:pointer}
+.sgr-chip.go.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.sgr-pad{position:absolute;right:12px;bottom:44px;display:none;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;user-select:none;-webkit-user-select:none}
+.sgr-pad.on{display:grid}.sgr-pad button{border:0;border-radius:14px;background:rgba(8,12,24,.62);color:#fff;font:700 22px/1 inherit;touch-action:none;cursor:pointer}
+.sgr-pad button.dn{background:rgba(37,99,235,.85)}.sgr-pad .u{grid-column:2}.sgr-pad .l{grid-column:1;grid-row:2}.sgr-pad .d{grid-column:2;grid-row:2}.sgr-pad .r{grid-column:3;grid-row:2}
+.sgr-speed{position:absolute;left:12px;bottom:44px;background:rgba(8,12,24,.72);color:#fff;padding:6px 12px;border-radius:12px;font:700 15px/1.2 inherit}.sgr-speed:empty{display:none}
 .sgr-chip.on{background:#dc2626;border-color:#dc2626;color:#fff}.sgr-chip.place.on{background:#2563eb;border-color:#2563eb}
 .sgr-msg{position:absolute;inset:0;display:grid;place-items:center;color:#dbe6f5;font:600 14px/1.4 inherit;text-align:center;padding:20px;pointer-events:none}
 .sgr-hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(8,12,24,.72);color:#fff;padding:8px 14px;border-radius:999px;font:600 13px/1.2 inherit;pointer-events:none;max-width:90%;text-align:center}
@@ -48,8 +53,9 @@
     let disposed = false, raf = 0, armed = '', place = 0;
     host.innerHTML = `<div class="sgr">
       <div class="sgr-bar" role="group" aria-label="Places"><b>Go to</b>${opts.onIsland ? '<button type="button" class="sgr-chip place" data-sgr="island">Whole island</button>' : ''}${PLACES.map(([n], i) => `<button type="button" class="sgr-chip place${i === 0 ? ' on' : ''}" data-sgr="place" data-i="${i}" aria-pressed="${i === 0}">${esc(n)}</button>`).join('')}</div>
+      <div class="sgr-bar" role="group" aria-label="Play"><b>Play</b><button type="button" class="sgr-chip go" data-sgr="drive" aria-pressed="false">Drive a car</button><button type="button" class="sgr-chip go" data-sgr="me" aria-pressed="false">Where am I</button></div>
       <div class="sgr-bar" role="group" aria-label="Pretend disasters"><b>Disasters</b>${DISASTERS.map(([k, n]) => `<button type="button" class="sgr-chip" data-sgr="dis" data-k="${k}" aria-pressed="false">${n}</button>`).join('')}<button type="button" class="sgr-chip" data-sgr="clear">Clear</button></div>
-      <div class="sgr-stage" id="sgr-stage"><canvas id="sgr-cv" aria-label="3D view of Singapore"></canvas><div class="sgr-msg" id="sgr-msg">Loading real Singapore…</div><div class="sgr-hint" id="sgr-hint">Pick a disaster, then tap the city. Drag to turn, scroll or pinch to zoom.</div><div class="sgr-mode" id="sgr-mode"></div><div class="sgr-wx" id="sgr-wx" aria-live="polite"></div><div class="sgr-credit" id="sgr-credit"></div></div>
+      <div class="sgr-stage" id="sgr-stage"><canvas id="sgr-cv" aria-label="3D view of Singapore"></canvas><div class="sgr-msg" id="sgr-msg">Loading real Singapore…</div><div class="sgr-hint" id="sgr-hint">Pick a disaster, then tap the city. Drag to turn, scroll or pinch to zoom.</div><div class="sgr-mode" id="sgr-mode"></div><div class="sgr-speed" id="sgr-speed"></div><div class="sgr-pad" id="sgr-pad" aria-label="Car controls"><button type="button" class="u" data-k="up" aria-label="Forward">▲</button><button type="button" class="l" data-k="left" aria-label="Left">◀</button><button type="button" class="d" data-k="down" aria-label="Brake or reverse">▼</button><button type="button" class="r" data-k="right" aria-label="Right">▶</button></div><div class="sgr-wx" id="sgr-wx" aria-live="polite"></div><div class="sgr-credit" id="sgr-credit"></div></div>
       <div class="sgr-key" id="sgr-key"></div></div>`;
     const $ = id => host.querySelector('#' + id);
     const stage = $('sgr-stage'), cv = $('sgr-cv');
@@ -79,7 +85,7 @@
         ]);
         if (disposed) return;
         R = new T.WebGLRenderer({ canvas: cv, antialias: !PHONE, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
-        R.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.25 : 1.5));
+        R.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2));
         R.toneMapping = T.ACESFilmicToneMapping; R.outputColorSpace = T.SRGBColorSpace;
         scene = new T.Scene();
         cam = new T.PerspectiveCamera(55, 1, 1, 40000);
@@ -125,12 +131,13 @@
       t.registerPlugin(new P.TileCompressionPlugin());
       t.registerPlugin(new P.TilesFadePlugin());
       t.registerPlugin(new P.ReorientationPlugin({ lat: lat * Math.PI / 180, lon: lon * Math.PI / 180, height: 0, recenter: true }));
-      t.errorTarget = PHONE ? 14 : 8;
+      t.errorTarget = PHONE ? 6 : 2; t.maxDepth = Infinity; if ('lruCache' in t) { t.lruCache.minSize = 900; t.lruCache.maxSize = 2400; }
       t.setCamera(cam); t.setResolutionFromRenderer(cam, R);
       let failed = false;
       t.addEventListener('load-error', () => { if (!failed && !t.root) { failed = true; msg(''); fallbackToMap('The photo-real city did not load. Check the key and that Google Photorealistic 3D Tiles is in your Cesium ion assets. Showing map buildings.'); } });
       t.addEventListener('load-tile-set', () => msg(''));
-      t.addEventListener('load-model', ({ scene: m }) => m.traverse(o => { if (o.material?.color) o.material.color.setScalar(dim); }));
+      setTimeout(() => { if (tiles === t) msg(''); }, 9000);
+      t.addEventListener('load-model', ({ scene: m }) => (msg(''), m).traverse(o => { if (o.material?.color) o.material.color.setScalar(dim); }));
       scene.add(t.group);
       return t;
     }
@@ -218,6 +225,8 @@
       if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; }
       clearFx();
       cam.position.set(-700, 520, 900); ctl.target.set(0, 0, 0);
+      if (me) me.visible = i === 8;
+      if (drv.on) { drv.x = drv.z = 0; drv.y = 2; drv.v = 0; drv.find = true; }
       msg(`Loading ${name}…`);
       const mode = $('sgr-mode');
       if (getKey()) {
@@ -264,12 +273,12 @@
       if (ground) ground.material.color.setScalar(dim);
       if (osm) { osm.material.color.setScalar(dim); osm.material.emissiveIntensity = ph === 'night' ? 1.1 : ph === 'evening' ? 0.5 : 0; }
       if (!rain) {
-        const N = PHONE ? 2500 : 6000, pos = new Float32Array(N * 3);
-        for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 1400; pos[i * 3 + 1] = Math.random() * 700; pos[i * 3 + 2] = (Math.random() - 0.5) * 1400; }
+        const N = PHONE ? 2500 : 6000, pos = new Float32Array(N * 6);
+        for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 900, y = Math.random() * 500, z = (Math.random() - 0.5) * 900; pos.set([x, y, z, x + 0.6, y + 9, z], i * 6); }
         const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(pos, 3));
-        rain = new T.Points(rg, new T.PointsMaterial({ color: '#cfe0f0', size: 2.2, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(rain);
+        rain = new T.LineSegments(rg, new T.LineBasicMaterial({ color: '#cfdcea', transparent: true, opacity: 0.35, depthWrite: false })); rain.frustumCulled = false; scene.add(rain);
       }
-      rain.visible = !!wet && !CALM; rain.material.opacity = 0.35 + wet * 0.4;
+      rain.visible = !!wet && !CALM; rain.material.opacity = 0.18 + wet * 0.25;
       if (!clouds) {
         clouds = new T.Group(); scene.add(clouds);
         for (let i = 0; i < 14; i++) {
@@ -283,8 +292,8 @@
     function weatherStep(dt) {
       if (rain?.visible) {
         const a = rain.geometry.attributes.position, arr = a.array;
-        for (let i = 1; i < arr.length; i += 3) { arr[i] -= dt * 420; if (arr[i] < 0) arr[i] += 700; }
-        a.needsUpdate = true; rain.position.set(ctl.target.x, 0, ctl.target.z);
+        for (let i = 1; i < arr.length; i += 6) { arr[i] -= dt * 420; arr[i + 3] -= dt * 420; if (arr[i] < 0) { arr[i] += 500; arr[i + 3] += 500; } }
+        a.needsUpdate = true; rain.position.set(cam.position.x, Math.max(0, cam.position.y - 300), cam.position.z);
       }
       if (clouds?.visible) clouds.children.forEach(sp => { sp.position.x += dt * 8; if (sp.position.x > 2500) sp.position.x = -2500; });
       if (wx?.storm && !CALM) { nextBolt -= dt; if (nextBolt <= 0) { nextBolt = 6 + Math.random() * 10; fx.push(SPAWN.lightning(new T.Vector3(ctl.target.x + (Math.random() - 0.5) * 1600, 0, ctl.target.z + (Math.random() - 0.5) * 1600))); } }
@@ -406,13 +415,121 @@
       }
     };
 
+    /* ---------- drive a car on the real city ---------- */
+    const drv = { on: false, car: null, x: 0, y: 2, z: 0, h: 0, v: 0, find: true, n: 0 }, K = {};
+    let me = null;
+    function makeCar() {
+      const g = new T.Group(), M = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.3, ...o });
+      const paint = M('#e11d48', { metalness: 0.6, roughness: 0.3 }), glass = M('#1b2735', { roughness: 0.1, metalness: 0.8 });
+      const box = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+      box(1.9, 0.62, 4.4, paint, 0, 0.62, 0); box(1.7, 0.58, 2.2, glass, 0, 1.2, -0.25); box(1.72, 0.08, 2.0, paint, 0, 1.52, -0.25);
+      const wg = new T.CylinderGeometry(0.36, 0.36, 0.28, 14), wm = M('#111', { roughness: 0.9, metalness: 0 });
+      for (const [x, z] of [[-0.95, 1.4], [0.95, 1.4], [-0.95, -1.4], [0.95, -1.4]]) { const w = new T.Mesh(wg, wm); w.rotation.z = Math.PI / 2; w.position.set(x, 0.36, z); g.add(w); }
+      for (const x of [-0.62, 0.62]) { box(0.42, 0.16, 0.06, M('#fff', { emissive: '#fff6d8', emissiveIntensity: 2.2 }), x, 0.72, 2.21); box(0.42, 0.14, 0.06, M('#600', { emissive: '#ff2020', emissiveIntensity: 1.6 }), x, 0.74, -2.21); }
+      const lamp = new T.SpotLight('#fff3d0', 0, 70, 0.5, 0.6, 1.2); lamp.position.set(0, 0.8, 2.3); lamp.target.position.set(0, 0, 14); g.add(lamp, lamp.target); g.userData.lamp = lamp;
+      return g;
+    }
+    const hitTargets = () => [tiles?.group, osm, ground].filter(Boolean);
+    function startDrive(on) {
+      drv.on = on; ctl.enabled = !on;
+      const b = host.querySelector('[data-sgr="drive"]'); b?.classList.toggle('on', on); b?.setAttribute('aria-pressed', on);
+      $('sgr-pad')?.classList.toggle('on', on);
+      if (on) {
+        if (!drv.car) { drv.car = makeCar(); scene.add(drv.car); }
+        drv.car.visible = true; drv.x = ctl.target.x; drv.z = ctl.target.z; drv.y = 2; drv.v = 0; drv.find = true;
+        drv.h = Math.atan2(ctl.target.x - cam.position.x, ctl.target.z - cam.position.z);
+        hint(PHONE ? 'Use the arrows to drive. Tap a disaster, then the city, to crash into one.' : 'Drive with the arrow keys or W A S D. Hold Shift to go faster. Press Esc to stop.');
+      } else {
+        if (drv.car) drv.car.visible = false; const sp = $('sgr-speed'); if (sp) sp.textContent = '';
+        ctl.target.set(drv.x, drv.y, drv.z); hint('Pick a disaster, then tap the city. Drag to turn, scroll or pinch to zoom.');
+      }
+    }
+    const castFirst = tg => { try { return ray.intersectObjects(tg, true)[0]; } catch { return null; } };
+    function driveStep(dt) {
+      const V = T.Vector3, acc = (K.up ? 1 : 0) - (K.down ? 1 : 0), steer = (K.left ? 1 : 0) - (K.right ? 1 : 0), max = K.boost ? 50 : 28;
+      if (acc) drv.v += acc * (acc * drv.v < 0 ? 26 : 11) * dt; else drv.v -= Math.sign(drv.v) * Math.min(Math.abs(drv.v), 7 * dt);
+      drv.v = Math.max(-9, Math.min(max, drv.v));
+      drv.h += steer * dt * 1.7 * Math.min(1, Math.abs(drv.v) / 5) * (drv.v < 0 ? -1 : 1);
+      const fx = Math.sin(drv.h), fz = Math.cos(drv.h), tg = hitTargets(), step = drv.v * dt;
+      ray.firstHitOnly = true;
+      if (drv.find && tg.length) { /* drop the car onto whatever is under the view */
+        ray.set(new V(drv.x, 900, drv.z), new V(0, -1, 0)); ray.far = 1200; ray.firstHitOnly = false;
+        let hs = []; try { hs = ray.intersectObjects(tg, true); } catch { }
+        const h = hs[hs.length - 1]; /* lowest hit = the street, not a roof */ ray.firstHitOnly = true; if (h) { drv.y = h.point.y; drv.find = false; }
+      }
+      if (step) { /* bump into walls */
+        const sg = Math.sign(step); ray.set(new V(drv.x, drv.y + 1.1, drv.z), new V(fx * sg, 0, fz * sg)); ray.far = Math.abs(step) + 2.4;
+        const h = tg.length ? castFirst(tg) : null;
+        if (h) { drv.v *= -0.25; shake = Math.max(shake, Math.min(0.5, Math.abs(step) * 0.6)); }
+        else { drv.x += fx * step; drv.z += fz * step; }
+      }
+      if (tg.length && (++drv.n & 1)) { /* follow the road up and down */
+        ray.set(new V(drv.x, drv.y + 6, drv.z), new V(0, -1, 0)); ray.far = 400;
+        const h = castFirst(tg);
+        if (h) { const d = h.point.y - drv.y; drv.y += d > 0 ? Math.min(d, 1) : d * Math.min(1, dt * 6); }
+      }
+      ray.far = Infinity; ray.firstHitOnly = false;
+      const car = drv.car; car.position.set(drv.x, drv.y, drv.z); car.rotation.y = drv.h;
+      car.userData.lamp.intensity = dim < 0.7 ? 60 : 0;
+      const want = new V(drv.x - fx * 13, drv.y + 5.5, drv.z - fz * 13);
+      cam.position.lerp(want, 1 - Math.pow(0.004, dt)); cam.lookAt(drv.x + fx * 6, drv.y + 1.5, drv.z + fz * 6);
+      ctl.target.set(drv.x, drv.y, drv.z);
+      const sp = $('sgr-speed'); if (sp) sp.textContent = Math.round(Math.abs(drv.v) * 3.6) + ' km/h';
+    }
+    const keyMap = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ShiftLeft: 'boost', ShiftRight: 'boost' };
+    const onKey = e => {
+      if (!drv.on || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+      if (e.code === 'Escape' && e.type === 'keydown') return startDrive(false);
+      const k = keyMap[e.code]; if (!k) return;
+      K[k] = e.type === 'keydown'; if (k !== 'boost') e.preventDefault();
+    };
+    addEventListener('keydown', onKey); addEventListener('keyup', onKey);
+    cleanup.push(() => { removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); });
+    const pad = $('sgr-pad');
+    const padSet = (e, v) => { const b = e.target.closest('[data-k]'); if (!b) return; e.preventDefault(); K[b.dataset.k] = v; b.classList.toggle('dn', v); };
+    pad.addEventListener('pointerdown', e => { padSet(e, true); e.target.releasePointerCapture?.(e.pointerId); });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) pad.addEventListener(t, e => padSet(e, false));
+    pad.addEventListener('contextmenu', e => e.preventDefault());
+
+    /* ---------- where am I: the exact spot stays on this device; only a rounded area (about 500 m) is loaded ---------- */
+    function locate(b) {
+      if (!navigator.geolocation) return hint('This browser cannot share your location.');
+      hint('Finding you…'); b.setAttribute('aria-pressed', 'true'); b.classList.add('on');
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const { latitude: lat, longitude: lon } = pos.coords;
+        if (disposed) return;
+        if (lon < 103.58 || lon > 104.1 || lat < 1.16 || lat > 1.48) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); return hint('You are outside Singapore, so the real city cannot show where you are.'); }
+        const rl = Math.round(lat / 0.005) * 0.005, ro = Math.round(lon / 0.005) * 0.005;
+        PLACES[8] = ['Near you', rl, ro];
+        host.querySelectorAll('[data-sgr="place"]').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+        if (!me) {
+          me = new T.Group();
+          const dot = new T.Mesh(new T.SphereGeometry(6, 20, 14), new T.MeshBasicMaterial({ color: '#2563eb', depthTest: false, transparent: true }));
+          const pin = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 60, 8), new T.MeshBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.7, depthTest: false }));
+          dot.position.y = 70; pin.position.y = 38; dot.renderOrder = pin.renderOrder = 9; me.add(dot, pin); scene.add(me);
+        }
+        const mx = (lon - ro) * 111320 * Math.cos(rl * Math.PI / 180), mz = -(lat - rl) * 110574;
+        await load(8);
+        me.position.set(mx, 0, mz); me.visible = true;
+        ray.set(new T.Vector3(mx, 900, mz), new T.Vector3(0, -1, 0));
+        setTimeout(() => { if (disposed || !me) return; const h = ray.intersectObjects(hitTargets(), true)[0]; if (h) me.position.y = h.point.y; }, 2500);
+        ctl.target.set(mx, 0, mz); cam.position.set(mx - 380, 300, mz + 480);
+        if (drv.on) { drv.x = mx; drv.z = mz; drv.find = true; }
+        b.classList.remove('on'); b.setAttribute('aria-pressed', 'false');
+        hint('The blue pin is you. Press Drive a car to drive from here.');
+      }, err => {
+        b.classList.remove('on'); b.setAttribute('aria-pressed', 'false');
+        hint(err.code === 1 ? 'Location is blocked. Allow it for this site in your browser settings, then try again.' : err.code === 2 ? 'Your location is off. Turn on Location in your device settings, then try again.' : 'Could not find you in time. Try again.');
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    }
+
     function pick(ev) {
       const r = cv.getBoundingClientRect();
       const v = new T.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(v, cam);
-      const targets = [tiles?.group, osm, ground].filter(Boolean);
-      const hit = ray.intersectObjects(targets, true)[0];
-      if (hit) return hit.point;
+      let hit = null;
+      try { hit = ray.intersectObjects(hitTargets(), true)[0]; } catch (e) { console.warn('[sg-real] pick', e); }
+      if (hit) return hit.point.clone();
       const pl = new T.Plane(new T.Vector3(0, 1, 0), 0), out = new T.Vector3();
       return ray.ray.intersectPlane(pl, out) ? out : null;
     }
@@ -421,8 +538,8 @@
     cv.addEventListener('pointerup', e => {
       if (!down || !T || !armed) return;
       if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; // a drag turns the view
-      const p = pick(e); if (!p) return;
-      fx.push(SPAWN[armed](p));
+      const p = pick(e); if (!p) return hint('Tap on the ground or a building.');
+      try { fx.push(SPAWN[armed](p)); } catch (err) { console.warn('[sg-real] disaster', err); return hint('That did not work here. Try another spot.'); }
       if (fx.length > 8) fx.shift().end();
     });
 
@@ -437,6 +554,8 @@
         host.querySelectorAll('[data-sgr="dis"]').forEach(x => { const on = x.dataset.k === armed; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
         hint(armed ? (armed === 'quake' ? 'Tap anywhere to start the earthquake.' : `Tap the city to drop the ${b.textContent.toLowerCase()}.`) : 'Pick a disaster, then tap the city.');
       } else if (a === 'island') { opts.onIsland?.(); }
+      else if (a === 'drive') { if (T && ctl) startDrive(!drv.on); }
+      else if (a === 'me') { if (T) locate(b); }
       else if (a === 'clear') { clearFx(); hint('Cleared. Pick a disaster, then tap the city.'); }
       else if (a === 'keyoff') { try { localStorage.removeItem(KEY); } catch {} keyBox(); if (T) load(place); }
     });
@@ -456,7 +575,7 @@
       const dt = Math.min(0.05, clock.getDelta());
       for (let i = fx.length - 1; i >= 0; i--) if (!fx[i].step(dt)) fx.splice(i, 1)[0].end();
       weatherStep(dt);
-      ctl.update();
+      if (drv.on) driveStep(dt); else ctl.update();
       if (shake > 0 && !CALM) { cam.position.x += (Math.random() - 0.5) * shake * 6; cam.position.y += (Math.random() - 0.5) * shake * 4; }
       shake = Math.max(0, shake - dt * 0.8);
       flash = Math.max(0, flash - dt * 1.6); flashLight.intensity = flash * 4e5;
@@ -464,7 +583,7 @@
       R.render(scene, cam);
       /* stay smooth: drop sharpness when frames are slow */
       slow = slow * 0.95 + (dt > 0.034 ? 1 : 0) * 0.05;
-      if (slow > 0.6 && R.getPixelRatio() > 0.75) { R.setPixelRatio(R.getPixelRatio() - 0.25); R.setSize(stage.clientWidth, stage.clientHeight, false); slow = 0; if (tiles) tiles.errorTarget += 4; }
+      if (slow > 0.6 && R.getPixelRatio() > 1) { R.setPixelRatio(R.getPixelRatio() - 0.25); R.setSize(stage.clientWidth, stage.clientHeight, false); slow = 0; if (tiles) tiles.errorTarget = Math.min(PHONE ? 12 : 8, tiles.errorTarget + 1.5); }
     }
 
     function unmount() {
