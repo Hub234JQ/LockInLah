@@ -4,7 +4,7 @@ const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'26 Dec 2026',items:[
     ['LockInLah starts faster on phones: each page’s code now loads the first time you open that page','app'],
-    ['Weather: real satellite ground, textured 3D buildings and clearer skies across Singapore','weather'],
+    ['Weather: 3D roads, parks, canals, tropical trees, brighter buildings and sharper aerial satellite ground across Singapore','weather'],
     ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],
     ['Languages is new: a path of short lessons with hearts, sentences to build, your words and a daily goal. Your old progress and own words are kept','lang'],
     ['Bible has four tabs: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],

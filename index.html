@@ -13137,7 +13137,7 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /*@file frontend/pages/shared/update-notice.js*/
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=776; // Keep in step with the app shell cache in sw.js
+const APP_SHELL_VERSION=777; // Keep in step with the app shell cache in sw.js
 const APP_UPDATE_ID='2026-12-25-v5.0';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -17028,7 +17028,7 @@ const APP_VER='5.0';
 const CHANGES=[
   {v:'5.0',d:'26 Dec 2026',items:[
     ['LockInLah starts faster on phones: each page’s code now loads the first time you open that page','app'],
-    ['Weather: real satellite ground, textured 3D buildings and clearer skies across Singapore','weather'],
+    ['Weather: 3D roads, parks, canals, tropical trees, brighter buildings and sharper aerial satellite ground across Singapore','weather'],
     ['New: AI Story in Games makes a comic from your idea. Choose what happens on the next page, use your own characters, change the words and save a page as a picture','aistory'],
     ['Languages is new: a path of short lessons with hearts, sentences to build, your words and a daily goal. Your old progress and own words are kept','lang'],
     ['Bible has four tabs: Today, Bible, Plans and Saved. Tap a verse to colour it, save it or make a picture, and swipe to turn the page','daily'],
@@ -17918,7 +17918,7 @@ window.pianoPage=()=>{VIEW='piano';lazyPage('piano',1,'pianoMount')};
 window.learnPage=()=>{VIEW='learn';lazyPage('learn-new',1,'learnMount')};
 window.dancePage=()=>{VIEW='dance';lazyPage('dance',5,'danceMount')};
 window.courtsPage=()=>{VIEW='courts';lazyPage('courts',3,'courtsMount')};
-window.weatherPage=()=>{VIEW='weather';lazyPage('weather',13,'weatherMount')};
+window.weatherPage=()=>{VIEW='weather';lazyPage('weather',14,'weatherMount')};
 window.cookingPage=()=>{VIEW='cooking';lazyPage('cooking',2,'cookingMount')};
 window.boardGamesPage=()=>{VIEW='board-games';lazyPage('board-games',5,'boardGamesMount')};
 window.sportsPage=()=>{VIEW='sports';lazyPage('board-games',5,'boardGamesMount')};
