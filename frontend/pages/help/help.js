@@ -277,6 +277,7 @@ const helpOpenTo=()=>{const pages=new Map(cmdCatalog().map(x=>[x.t,x])),guest=si
 /* What's new: a list by update, newest first. One line says what changed; press it for the clip and the way there.
    [new|better|fixed, icon, what it is, what changed, where to go, page, clip]. Update numbers are the app shell numbers */
 const WHATS_NEW=[
+{n:799,d:'2027-01-01',items:[['fix','spark','Search & Phone Menu','Mobile folder pop-ups now scroll smoothly by touch, and keyboard focus outlines show clearly on Quick Search and folder menu items','Search','','']]},
 {n:798,d:'2026-12-31',items:[['fix','spark','Weather','3D Map: the car now starts on open ground (not inside a building) and is bigger on the photo-real city; phone layout keeps the arrows clear of the menu button','Weather','','']]},
 {n:797,d:'2026-12-31',items:[['fix','spark','Weather','3D Map: the car no longer gets stuck on the bumpy photo-real ground, the camera follows from a little higher so the city looks sharper, and explosions show in front of buildings','Weather','','']]},
 {n:796,d:'2026-12-31',items:[['new','spark','Weather','3D Map: drive a car through the real city (arrow keys or on-screen arrows), Where am I shows a pin at your spot, sharper photo-real buildings, rain as streaks, disasters fixed on the photo-real city','Weather','','']]},

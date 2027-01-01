@@ -14,6 +14,10 @@ test('UX1: sign-in buttons are plain buttons and icon buttons have names', () =>
 test('UX2: keyboard focus shows, and puzzle animations respect reduced motion', () => {
   assert.match(src('frontend/css/fun/piano.css'), /\.pn-keys:focus-visible\{outline/);
   assert.match(src('frontend/css/shared/quick-search.css'), /\.cmd-top:focus-within/);
+  assert.match(src('frontend/css/shared/quick-search.css'), /\.cmd-item:focus-visible,\.mfs-item:focus-visible\{outline:/);
+  assert.match(src('frontend/css/new-design/look.css'), /:is\(\.cmd-item,\.mfs-item\):focus-visible\{outline-offset:-2px\}/);
+  assert.match(src('frontend/css/shared/quick-search.css'), /\.mfs-grab\{[^}]*touch-action:none/);
+  assert.match(src('frontend/css/shared/quick-search.css'), /\.mfs-item\{[^}]*touch-action:manipulation/);
   assert.match(src('frontend/css/games/court-finder.css'), /\.ct-find:focus-within\{outline/);
   assert.match(src('frontend/css/karaoke/lyrics.css'), /prefers-reduced-motion:reduce\)\{\.sd-grid button\.bad,\.mn-grid button\.open\{animation:none\}/);
 });
